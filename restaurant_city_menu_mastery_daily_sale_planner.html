@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurant City — Master Chef & Daily Sale Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            espresso: '#26211D',
+            mocha: '#6E645B',
+            sand: '#F3EFEA',
+            borderWarm: '#E6E0D6',
+            sage: '#2E7D5B',
+            emeraldDeep: '#1E5B41',
+            amberWarm: '#D97706'
+          },
+          boxShadow: {
+            soft: '0 2px 10px rgba(38, 33, 29, 0.04)',
+            card: '0 4px 20px rgba(38, 33, 29, 0.05)',
+            dropdown: '0 10px 28px rgba(38, 33, 29, 0.14)'
+          }
+        }
+      }
+    };
+  </script>
+  <script>
+    const STORAGE_KEY = 'rc_menu_mastery_state_v9_exact_sheets';
+    const WIKI_IMG_CACHE_KEY = 'rc_wiki_dish_img_cache_v3';
+
+    const DEFAULT_INGREDIENTS = {
+      'Apple': 3, 'Bacon': 3, 'Banana': 16, 'Basil': 4, 'Bayleaf': 1, 'Beans': 18,
+      'Beef': 31, 'Bread': 36, 'Butter': 0, 'Carrot': 2, 'Cheese': 2, 'Cherry': 33,
+      'Chicken': 1, 'Chili': 1, 'Chocolate': 72, 'Coconut': 36, 'Coffee Beans': 0,
+      'Coriander': 3, 'Corn': 0, 'Crab': 26, 'Cream': 1, 'Dragon Fruit': 6, 'Egg': 1,
+      'Flour': 9, 'Garlic': 0, 'Ginger': 0, 'Ice': 20, 'Ice Cream': 40, 'Kiwi': 5,
+      'Lamb': 0, 'Leek': 29, 'Lemon': 26, 'Lime': 8, 'Lobster': 18, 'Mango': 39,
+      'Milk': 72, 'Mint': 26, 'Mushroom': 8, 'Noodles': 1, 'Onion': 4, 'Orange': 5,
+      'Oregano': 0, 'Pasta': 31, 'Peach': 33, 'Peas': 11, 'Pepperoni': 9, 'Pineapple': 0,
+      'Pomegranate': 0, 'Pork': 3, 'Potato': 6, 'Prawn': 38, 'Pumpkin': 4, 'Raisins': 29,
+      'Rice': 90, 'Saffron': 0, 'Salad': 7, 'Salmon': 46, 'Sausage': 20, 'Seaweed': 33,
+      'Sili': 0, 'Strawberry': 24, 'Sugar': 0, 'Sweetcorn': 0, 'Tea Leaves': 1,
+      'Tofu': 30, 'Tomato': 4, 'Tuna': 2, 'Turkey': 9, 'Vanilla': 12, 'Wasabi': 0,
+      'Water': 10
+    };
+
+    const DEFAULT_DISHES = [
+      // Starters (1–36)
+      { id: 1, name: 'Tomato and Basil Soup', cat: 'Starter', lv: 10, ing: { 'Tomato': 1 } },
+      { id: 2, name: 'Garden Salad', cat: 'Starter', lv: 1, ing: { 'Salad': 1, 'Tomato': 1, 'Egg': 1 } },
+      { id: 3, name: 'Chicken and Leek Soup', cat: 'Starter', lv: 1, ing: { 'Chicken': 1, 'Leek': 2 } },
+      { id: 4, name: 'Cream of Mushroom Soup', cat: 'Starter', lv: 1, ing: { 'Mushroom': 1, 'Milk': 1, 'Bayleaf': 1 } },
+      { id: 5, name: 'Vegetable Chowder', cat: 'Starter', lv: 1, ing: { 'Milk': 1, 'Potato': 1, 'Peas': 1 } },
+      { id: 6, name: 'Pea and Bacon Soup', cat: 'Starter', lv: 1, ing: { 'Peas': 2, 'Bacon': 1 } },
+      { id: 7, name: 'Camembert Baked in a Box', cat: 'Starter', lv: 1, ing: { 'Cheese': 2, 'Bread': 1 } },
+      { id: 8, name: 'Tuna Fishcakes', cat: 'Starter', lv: 1, ing: { 'Tuna': 1, 'Flour': 1, 'Potato': 1 } },
+      { id: 9, name: 'Bruschetta with Tomato and Basil', cat: 'Starter', lv: 1, ing: { 'Bread': 1, 'Tomato': 1, 'Basil': 1 } },
+      { id: 10, name: 'Lamb Samosas', cat: 'Starter', lv: 1, ing: { 'Lamb': 1, 'Flour': 1, 'Bayleaf': 1 } },
+      { id: 11, name: 'Caribbean Chicken Salad', cat: 'Starter', lv: 1, ing: { 'Chicken': 1, 'Beans': 1, 'Salad': 1 } },
+      { id: 12, name: 'Lobster Soup', cat: 'Starter', lv: 1, ing: { 'Lobster': 1, 'Butter': 1, 'Lemon': 1 } },
+      { id: 13, name: 'Pumpkin Soup', cat: 'Starter', lv: 1, ing: { 'Pumpkin': 1, 'Cream': 1, 'Sili': 1 } },
+      { id: 14, name: 'Sweetcorn Soup', cat: 'Starter', lv: 1, ing: { 'Corn': 1, 'Cream': 1, 'Egg': 1 } },
+      { id: 15, name: 'Lamb Skewers', cat: 'Starter', lv: 1, ing: { 'Lamb': 1, 'Garlic': 1, 'Lemon': 1 } },
+      { id: 16, name: 'Onion Soup', cat: 'Starter', lv: 1, ing: { 'Onion': 1, 'Garlic': 1, 'Bayleaf': 1 } },
+      { id: 17, name: 'Tiger Prawn Platter', cat: 'Starter', lv: 1, ing: { 'Prawn': 1, 'Garlic': 1, 'Lime': 1 } },
+      { id: 18, name: 'Dimsum', cat: 'Starter', lv: 1, ing: { 'Prawn': 1, 'Pork': 1, 'Flour': 1 } },
+      { id: 19, name: 'Scary Pumpkin Soup', cat: 'Starter', lv: 1, ing: { 'Pumpkin': 1, 'Onion': 1, 'Cream': 1, 'Bayleaf': 1 } },
+      { id: 20, name: 'Corn on the Cob', cat: 'Starter', lv: 10, ing: {} },
+      { id: 21, name: 'Meat Platter', cat: 'Starter', lv: 10, ing: {} },
+      { id: 22, name: 'Latkas', cat: 'Starter', lv: 1, ing: { 'Potato': 2, 'Egg': 1, 'Onion': 1 } },
+      { id: 23, name: "Reindeer's Favorite", cat: 'Starter', lv: 10, ing: {} },
+      { id: 24, name: "Santa's Hat of Treats", cat: 'Starter', lv: 1, ing: { 'Ginger': 1, 'Orange': 1, 'Sugar': 1, 'Chocolate': 1 } },
+      { id: 25, name: 'Miso Soup', cat: 'Starter', lv: 10, ing: {} },
+      { id: 26, name: 'Yaki Gyoza', cat: 'Starter', lv: 10, ing: {} },
+      { id: 27, name: 'Seaweed Salad', cat: 'Starter', lv: 10, ing: {} },
+      { id: 28, name: 'Raibow Soup', cat: 'Starter', lv: 10, ing: {} },
+      { id: 29, name: 'Lobster Salad', cat: 'Starter', lv: 10, ing: {} },
+      { id: 30, name: 'Mega Nachos', cat: 'Starter', lv: 10, ing: {} },
+      { id: 31, name: 'Giant Pretzel', cat: 'Starter', lv: 10, ing: {} },
+      { id: 32, name: 'Zero Gravity Salad', cat: 'Starter', lv: 10, ing: {} },
+      { id: 33, name: 'Tostadas', cat: 'Starter', lv: 10, ing: {} },
+      { id: 34, name: 'Canapes', cat: 'Starter', lv: 10, ing: {} },
+      { id: 35, name: 'Garlic and Butter Prawns', cat: 'Starter', lv: 10, ing: {} },
+      { id: 36, name: 'Softshell Crab Roll', cat: 'Starter', lv: 10, ing: {} },
+
+      // Mains (37–80)
+      { id: 37, name: 'Burger and Fries', cat: 'Main', lv: 1, ing: { 'Beef': 1, 'Potato': 1 } },
+      { id: 38, name: 'Margarita Pizza', cat: 'Main', lv: 1, ing: { 'Cheese': 1, 'Tomato': 1, 'Flour': 1 } },
+      { id: 39, name: 'Roast Chicken', cat: 'Main', lv: 1, ing: { 'Chicken': 1, 'Potato': 1, 'Salad': 1 } },
+      { id: 40, name: 'Hotdog and Fries', cat: 'Main', lv: 1, ing: { 'Sausage': 1, 'Bread': 1, 'Potato': 1 } },
+      { id: 41, name: 'Pepperoni Pizza', cat: 'Main', lv: 1, ing: { 'Pepperoni': 1, 'Cheese': 1, 'Tomato': 1 } },
+      { id: 42, name: 'Roast Beef', cat: 'Main', lv: 1, ing: { 'Beef': 1, 'Carrot': 1, 'Salad': 1 } },
+      { id: 43, name: 'Tuna Steak with Vegetables', cat: 'Main', lv: 1, ing: { 'Tuna': 1, 'Potato': 1, 'Carrot': 1 } },
+      { id: 44, name: 'Spaghetti Carbonara', cat: 'Main', lv: 1, ing: { 'Pasta': 1, 'Bacon': 1, 'Egg': 1 } },
+      { id: 45, name: 'Spaghetti Bolognese', cat: 'Main', lv: 1, ing: { 'Pasta': 1, 'Beef': 1, 'Tomato': 1 } },
+      { id: 46, name: 'Chicken Tikka Masala', cat: 'Main', lv: 1, ing: { 'Chicken': 1, 'Rice': 1, 'Bayleaf': 1 } },
+      { id: 47, name: 'Tuna Sushi', cat: 'Main', lv: 1, ing: { 'Tuna': 1, 'Rice': 1, 'Wasabi': 1 } },
+      { id: 48, name: 'Sausages and Mash', cat: 'Main', lv: 1, ing: { 'Sausage': 1, 'Potato': 1, 'Butter': 1 } },
+      { id: 49, name: 'Chili Con Carne', cat: 'Main', lv: 1, ing: { 'Chicken': 1, 'Beans': 1, 'Rice': 1 } },
+      { id: 50, name: 'Lasagna', cat: 'Main', lv: 1, ing: { 'Beef': 1, 'Cheese': 1, 'Pasta': 1 } },
+      { id: 51, name: 'Caesar Salad', cat: 'Main', lv: 1, ing: { 'Salad': 1, 'Bread': 1, 'Egg': 1 } },
+      { id: 52, name: 'Vegetarian Fried Rice', cat: 'Main', lv: 1, ing: { 'Rice': 1, 'Tofu': 1, 'Leek': 1, 'Mushroom': 1 } },
+      { id: 53, name: 'Lobster', cat: 'Main', lv: 1, ing: { 'Lobster': 1, 'Butter': 1, 'Salad': 1 } },
+      { id: 54, name: 'Grilled Rump Steak', cat: 'Main', lv: 1, ing: { 'Beef': 1, 'Potato': 1, 'Salad': 1 } },
+      { id: 55, name: 'Yakibuta Ramen', cat: 'Main', lv: 1, ing: { 'Noodles': 1, 'Pork': 1, 'Onion': 1 } },
+      { id: 56, name: 'Seafood Paella', cat: 'Main', lv: 1, ing: { 'Rice': 1, 'Saffron': 1, 'Prawn': 1 } },
+      { id: 57, name: 'Mapo Tofu', cat: 'Main', lv: 1, ing: { 'Tofu': 1, 'Rice': 1, 'Chili': 1 } },
+      { id: 58, name: 'Pork and Apple Chops', cat: 'Main', lv: 1, ing: { 'Pork': 1, 'Apple': 1, 'Onion': 1 } },
+      { id: 59, name: 'Bak Kut The', cat: 'Main', lv: 1, ing: { 'Coriander': 1, 'Pork': 1, 'Garlic': 1 } },
+      { id: 60, name: 'Three-cup Chicken', cat: 'Main', lv: 1, ing: { 'Ginger': 1, 'Basil': 1, 'Chicken': 1 } },
+      { id: 61, name: 'Mushroom Risotto', cat: 'Main', lv: 1, ing: { 'Rice': 1, 'Mushroom': 1, 'Oregano': 1 } },
+      { id: 62, name: 'Lamb with Pomegranate Sauce', cat: 'Main', lv: 1, ing: { 'Lamb': 1, 'Pomegranate': 1, 'Garlic': 1 } },
+      { id: 63, name: 'Spooky Pumpkin Risotto', cat: 'Main', lv: 1, ing: { 'Pumpkin': 1, 'Rice': 1, 'Cheese': 1, 'Basil': 1 } },
+      { id: 64, name: 'Roast Turkey', cat: 'Main', lv: 10, ing: {} },
+      { id: 65, name: 'Vegetarian Soup Noodles', cat: 'Main', lv: 1, ing: {} },
+      { id: 66, name: 'Chicken Tacos', cat: 'Main', lv: 10, ing: {} },
+      { id: 67, name: 'Festive Glazed Ham', cat: 'Main', lv: 1, ing: { 'Pork': 1, 'Bayleaf': 1, 'Butter': 1, 'Orange': 1 } },
+      { id: 68, name: 'Gingerbread House', cat: 'Main', lv: 10, ing: {} },
+      { id: 69, name: 'Festive Turkey', cat: 'Main', lv: 1, ing: { 'Turkey': 1, 'Orange': 1, 'Butter': 1, 'Bacon': 1 } },
+      { id: 70, name: 'Salmon Sashimi', cat: 'Main', lv: 1, ing: { 'Salmon': 2, 'Wasabi': 1 } },
+      { id: 71, name: 'Sushi Selection', cat: 'Main', lv: 10, ing: {} },
+      { id: 72, name: 'Salmon Handrolls', cat: 'Main', lv: 10, ing: {} },
+      { id: 73, name: 'Cosmic Bacon Orb', cat: 'Main', lv: 10, ing: {} },
+      { id: 74, name: 'Monster Burger', cat: 'Main', lv: 10, ing: {} },
+      { id: 75, name: 'Hawaiian Pizza', cat: 'Main', lv: 10, ing: {} },
+      { id: 76, name: 'Pastrami Sandwich', cat: 'Main', lv: 10, ing: {} },
+      { id: 77, name: 'Beef Enchilada', cat: 'Main', lv: 10, ing: {} },
+      { id: 78, name: 'Chili Crabs', cat: 'Main', lv: 10, ing: {} },
+      { id: 79, name: 'Seafood Platter', cat: 'Main', lv: 10, ing: {} },
+      { id: 80, name: 'Full English', cat: 'Main', lv: 10, ing: {} },
+
+      // Desserts (81–116)
+      { id: 81, name: 'Fruit Selection', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 82, name: 'Strawberry Cake', cat: 'Dessert', lv: 1, ing: { 'Strawberry': 1, 'Flour': 1, 'Butter': 1, 'Sugar': 1 } },
+      { id: 83, name: 'Chocolate Cake with Icecream', cat: 'Dessert', lv: 1, ing: { 'Chocolate': 1, 'Flour': 1, 'Ice Cream': 1 } },
+      { id: 84, name: 'Strawberry Cheese Cake', cat: 'Dessert', lv: 1, ing: { 'Strawberry': 1, 'Cheese': 1, 'Flour': 1 } },
+      { id: 85, name: 'Pancakes', cat: 'Dessert', lv: 1, ing: { 'Flour': 1, 'Egg': 1, 'Butter': 1 } },
+      { id: 86, name: 'Crème Brulee', cat: 'Dessert', lv: 1, ing: { 'Egg': 1, 'Cream': 1, 'Sugar': 1 } },
+      { id: 87, name: 'Pumpkin pue', cat: 'Dessert', lv: 1, ing: { 'Pumpkin': 1, 'Flour': 1, 'Sugar': 1 } },
+      { id: 88, name: 'Cheese Board', cat: 'Dessert', lv: 1, ing: { 'Cheese': 3 } },
+      { id: 89, name: 'Banana Split', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 90, name: 'Sundae', cat: 'Dessert', lv: 1, ing: { 'Ice Cream': 1, 'Chocolate': 1, 'Cream': 1 } },
+      { id: 91, name: 'Mango Pudding', cat: 'Dessert', lv: 1, ing: { 'Mango': 1, 'Milk': 1, 'Lime': 1 } },
+      { id: 92, name: 'Kiwi Sorbet', cat: 'Dessert', lv: 1, ing: { 'Kiwi': 1, 'Lemon': 1, 'Cream': 1 } },
+      { id: 93, name: 'Exotic Fruit Skewers', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 94, name: 'Pomegranate Parfait', cat: 'Dessert', lv: 1, ing: { 'Pomegranate': 1, 'Cream': 1, 'Egg': 1 } },
+      { id: 95, name: 'Vanilla Panna cotta', cat: 'Dessert', lv: 1, ing: { 'Vanilla': 1, 'Sugar': 1, 'Milk': 1 } },
+      { id: 96, name: 'Tiramisu', cat: 'Dessert', lv: 1, ing: { 'Egg': 1, 'Cream': 1, 'Coffee Beans': 1 } },
+      { id: 97, name: 'Apple Pie', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 98, name: 'Carrot Cake', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 99, name: 'Chocolate Mousse', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 100, name: 'Mince Pie', cat: 'Dessert', lv: 1, ing: { 'Flour': 1, 'Egg': 1, 'Apple': 1, 'Raisins': 1 } },
+      { id: 101, name: 'Festive Pudding', cat: 'Dessert', lv: 1, ing: { 'Sugar': 1, 'Raisins': 1, 'Flour': 1, 'Orange': 1 } },
+      { id: 102, name: 'Yule Log', cat: 'Dessert', lv: 1, ing: { 'Chocolate': 1, 'Flour': 1, 'Cream': 1, 'Sugar': 1 } },
+      { id: 103, name: 'Snowman', cat: 'Dessert', lv: 1, ing: { 'Carrot': 1, 'Raisins': 1, 'Sugar': 1, 'Chocolate': 1 } },
+      { id: 104, name: '2010 Cake', cat: 'Dessert', lv: 1, ing: { 'Chocolate': 1, 'Egg': 1, 'Flour': 1, 'Cream': 1 } },
+      { id: 105, name: 'Sweet Rice Cake', cat: 'Dessert', lv: 1, ing: { 'Rice': 2, 'Sugar': 1 } },
+      { id: 106, name: 'Sweet Heart Mousse', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 107, name: 'Valentine Cake', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 108, name: 'Sakura Mochi', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 109, name: 'Chocolate Dream', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 110, name: 'Chocolate Meteor', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 111, name: 'Moon Cheese Cake', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 112, name: 'Mexican Flan', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 113, name: 'Tea Cakes Selection', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 114, name: 'Eat Me', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 115, name: 'Slice of Happiness', cat: 'Dessert', lv: 10, ing: {} },
+      { id: 116, name: 'Football Cake', cat: 'Dessert', lv: 10, ing: {} },
+
+      // Drinks (117–148)
+      { id: 117, name: 'Glass of Water', cat: 'Drink', lv: 1, ing: { 'Water': 1, 'Ice': 1, 'Lime': 1 } },
+      { id: 118, name: 'Espresso', cat: 'Drink', lv: 1, ing: { 'Coffee Beans': 2, 'Water': 1 } },
+      { id: 119, name: 'Coffee', cat: 'Drink', lv: 1, ing: { 'Coffee Beans': 1, 'Sugar': 1, 'Milk': 1 } },
+      { id: 120, name: 'Tea', cat: 'Drink', lv: 1, ing: { 'Tea Leaves': 1, 'Sugar': 1, 'Water': 1 } },
+      { id: 121, name: 'Chocolate Milkshake', cat: 'Drink', lv: 10, ing: { 'Chocolate': 1, 'Ice Cream': 1, 'Milk': 1 } },
+      { id: 122, name: 'Strawberry Milkshake', cat: 'Drink', lv: 1, ing: { 'Strawberry': 1, 'Ice Cream': 1, 'Milk': 1 } },
+      { id: 123, name: 'Lemonade', cat: 'Drink', lv: 1, ing: { 'Lemon': 1, 'Ice': 1, 'Water': 1 } },
+      { id: 124, name: 'Peach Iced Tea', cat: 'Drink', lv: 1, ing: { 'Peach': 1, 'Tea Leaves': 1, 'Water': 1 } },
+      { id: 125, name: 'Bubble Tea', cat: 'Drink', lv: 1, ing: { 'Tea Leaves': 1, 'Milk': 1, 'Sugar': 1 } },
+      { id: 126, name: 'Fruit Smoothie', cat: 'Drink', lv: 10, ing: {} },
+      { id: 127, name: 'Ginger Beer Float', cat: 'Drink', lv: 1, ing: { 'Ginger': 1, 'Sugar': 1, 'Ice Cream': 1 } },
+      { id: 128, name: 'Vanilla Hot Chocolate', cat: 'Drink', lv: 1, ing: { 'Vanilla': 1, 'Chocolate': 1, 'Cream': 1 } },
+      { id: 129, name: 'Saffron Tea', cat: 'Drink', lv: 1, ing: { 'Saffron': 1, 'Tea Leaves': 1, 'Water': 1 } },
+      { id: 130, name: 'Eggnog', cat: 'Drink', lv: 10, ing: {} },
+      { id: 131, name: 'Festive Hot Chocolate', cat: 'Drink', lv: 1, ing: { 'Chocolate': 1, 'Vanilla': 1, 'Cream': 1, 'Milk': 1 } },
+      { id: 132, name: 'Gingerbreak Milkshake', cat: 'Drink', lv: 1, ing: { 'Ginger': 1, 'Vanilla': 1, 'Ice Cream': 1, 'Mint': 1 } },
+      { id: 133, name: 'Orange Juice', cat: 'Drink', lv: 10, ing: {} },
+      { id: 134, name: 'Love Potion', cat: 'Drink', lv: 10, ing: {} },
+      { id: 135, name: 'Magic Potion', cat: 'Drink', lv: 10, ing: {} },
+      { id: 136, name: 'Pineapple Smoothie', cat: 'Drink', lv: 10, ing: {} },
+      { id: 137, name: 'Green Tea', cat: 'Drink', lv: 10, ing: {} },
+      { id: 138, name: 'Drink Me', cat: 'Drink', lv: 10, ing: {} },
+      { id: 139, name: 'High Tea', cat: 'Drink', lv: 10, ing: {} },
+      { id: 140, name: 'Coco Colada', cat: 'Drink', lv: 10, ing: {} },
+      { id: 141, name: 'Tropical Sunrise', cat: 'Drink', lv: 10, ing: {} },
+      { id: 142, name: 'Strawberry Heaven', cat: 'Drink', lv: 10, ing: {} },
+      { id: 143, name: 'Russian Cappuccino', cat: 'Drink', lv: 10, ing: {} },
+      { id: 144, name: 'Mint Breeze', cat: 'Drink', lv: 10, ing: {} },
+      { id: 145, name: 'Boston Cooler', cat: 'Drink', lv: 10, ing: {} },
+      { id: 146, name: 'Pink Lemonade', cat: 'Drink', lv: 10, ing: {} },
+      { id: 147, name: 'Mango Tango', cat: 'Drink', lv: 10, ing: {} },
+      { id: 148, name: 'Kiwi Twist', cat: 'Drink', lv: 10, ing: {} }
+    ];
+
+    const INGREDIENT_ICONS = {
+      'Apple': '🍎', 'Bacon': '🥓', 'Banana': '🍌', 'Basil': '🌿', 'Bayleaf': '🍃', 'Beans': '🫘',
+      'Beef': '🥩', 'Bread': '🍞', 'Butter': '🧈', 'Carrot': '🥕', 'Cheese': '🧀', 'Cherry': '🍒',
+      'Chicken': '🍗', 'Chili': '🌶️', 'Chocolate': '🍫', 'Coconut': '🥥', 'Coffee Beans': '☕',
+      'Coriander': '🌿', 'Corn': '🌽', 'Crab': '🦀', 'Cream': '🥛', 'Dragon Fruit': '🐉', 'Egg': '🥚',
+      'Flour': '🌾', 'Garlic': '🧄', 'Ginger': '🫚', 'Ice': '🧊', 'Ice Cream': '🍨', 'Kiwi': '🥝',
+      'Lamb': '🍖', 'Leek': '🧅', 'Lemon': '🍋', 'Lime': '🍈', 'Lobster': '🦞', 'Mango': '🥭',
+      'Milk': '🥛', 'Mint': '🍃', 'Mushroom': '🍄', 'Noodles': '🍜', 'Onion': '🧅', 'Orange': '🍊',
+      'Oregano': '🌿', 'Pasta': '🍝', 'Peach': '🍑', 'Peas': '🫛', 'Pepperoni': '🍕', 'Pineapple': '🍍',
+      'Pomegranate': '🍎', 'Pork': '🥩', 'Potato': '🥔', 'Prawn': '🦐', 'Pumpkin': '🎃', 'Raisins': '🍇',
+      'Rice': '🍚', 'Saffron': '🌼', 'Salad': '🥗', 'Salmon': '🍣', 'Sausage': '🌭', 'Seaweed': '🌿',
+      'Sili': '🌶️', 'Strawberry': '🍓', 'Sugar': '🧂', 'Sweetcorn': '🌽', 'Tea Leaves': '🍵',
+      'Tofu': '🧊', 'Tomato': '🍅', 'Tuna': '🐟', 'Turkey': '🦃', 'Vanilla': '🍦', 'Wasabi': '🟢',
+      'Water': '💧'
+    };
+
+    const WIKI_TITLE_OVERRIDES = {
+      'Crème Brulee': 'Creme Brulee',
+      'Bak Kut The': 'Bak Kut The',
+      'Pumpkin pue': 'Pumpkin pue',
+      'Raibow Soup': 'Rainbow Soup',
+      'Gingerbreak Milkshake': 'Gingerbread Milkshake'
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+    body {
+      background-color: #FAF8F5;
+      color: #26211D;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+    }
+    .font-display {
+      font-family: 'Fredoka', 'Trebuchet MS', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3EFEA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D5CCC0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B8AD9E;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-borderWarm shadow-soft">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 text-xl shadow-2xs shrink-0">
+          🍳
+        </div>
+        <div>
+          <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-espresso leading-tight">
+            Restaurant City
+          </h1>
+          <p class="text-xs text-mocha font-medium">Menu Mastery &amp; Daily Sale Planner</p>
+        </div>
+      </div>
+
+      <!-- Primary View Tabs -->
+      <nav class="flex items-center bg-sand p-1 rounded-2xl border border-borderWarm order-3 lg:order-2 w-full lg:w-auto justify-between sm:justify-start">
+        <button id="tab-planner" onclick="switchTab('planner')" class="tab-btn flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-sage text-white shadow-2xs flex items-center justify-center gap-1.5">
+          <span>🏷️</span>
+          <span>Daily Sale Planner</span>
+        </button>
+        <button id="tab-menu" onclick="switchTab('menu')" class="tab-btn flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-mocha hover:text-espresso flex items-center justify-center gap-1.5">
+          <span>📖</span>
+          <span>Menu Mastery</span>
+          <span id="badge-menu-count" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-white text-sage border border-borderWarm font-bold tabular-nums">148</span>
+        </button>
+        <button id="tab-inventory" onclick="switchTab('inventory')" class="tab-btn flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-mocha hover:text-espresso flex items-center justify-center gap-1.5">
+          <span>🧺</span>
+          <span>Ingredients</span>
+          <span id="badge-ing-count" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-white text-sage border border-borderWarm font-bold tabular-nums">71</span>
+        </button>
+      </nav>
+
+      <!-- Data Actions (Undo, Restore My Data & Reset to Zero) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 order-2 lg:order-3">
+        <button id="btn-header-undo" onclick="undoLastAction()" disabled title="Nothing to undo (Ctrl+Z)"
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 disabled:bg-sand disabled:text-mocha/50 disabled:border-borderWarm text-amber-800 border border-amber-300 transition-all flex items-center gap-1.5 shadow-2xs disabled:shadow-none cursor-pointer disabled:cursor-not-allowed">
+          <span>↩️</span>
+          <span>Undo</span>
+          <span id="badge-undo-count" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-600 text-white tabular-nums">0</span>
+        </button>
+        <button onclick="openRestoreDefaultModal()" title="Restore your populated dataset" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sand hover:bg-stone-200/80 text-espresso border border-borderWarm transition-colors flex items-center gap-1.5">
+          <span>📥</span>
+          <span class="hidden sm:inline">My Data</span>
+        </button>
+        <button onclick="openResetModal()" title="Set all dish levels and ingredient stocks to 0" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors flex items-center gap-1.5">
+          <span>↺</span>
+          <span>Reset to 0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: DAILY SALE PLANNER DASHBOARD                      -->
+    <!-- ========================================================= -->
+    <section id="view-planner" class="space-y-6">
+      <!-- KPI Summary + Category Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-borderWarm p-5 shadow-card flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sage">Master Chef Progress</span>
+              <h2 class="font-display text-lg font-bold text-espresso">Overall Menu Mastery</h2>
+            </div>
+            <span id="kpi-completion-pct" class="font-display text-2xl font-bold text-sage tabular-nums">0.0%</span>
+          </div>
+
+          <div class="w-full h-3 bg-sand rounded-full overflow-hidden border border-borderWarm">
+            <div id="kpi-master-bar" class="h-full bg-gradient-to-r from-sage to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+            <div class="bg-sand/70 rounded-2xl p-3 border border-borderWarm">
+              <span class="block text-[10px] font-bold uppercase text-mocha">Total Dishes</span>
+              <span id="kpi-total-dishes" class="font-display text-xl font-bold text-espresso tabular-nums">148</span>
+            </div>
+            <div class="bg-emerald-50/80 rounded-2xl p-3 border border-emerald-200">
+              <span class="block text-[10px] font-bold uppercase text-emerald-700">Mastered (Lv 10)</span>
+              <span id="kpi-mastered-dishes" class="font-display text-xl font-bold text-emerald-800 tabular-nums">0</span>
+            </div>
+            <div class="bg-sand/70 rounded-2xl p-3 border border-borderWarm">
+              <span class="block text-[10px] font-bold uppercase text-mocha">Levels Left</span>
+              <span id="kpi-levels-left" class="font-display text-xl font-bold text-espresso tabular-nums">0</span>
+            </div>
+            <div class="bg-amber-50/80 rounded-2xl p-3 border border-amber-200">
+              <span class="block text-[10px] font-bold uppercase text-amber-800">On-Sale Matches</span>
+              <span id="kpi-sale-eligible" class="font-display text-xl font-bold text-amber-900 tabular-nums">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-borderWarm p-5 shadow-card flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="font-display text-base font-bold text-espresso">Course Breakdown</h2>
+            <span class="text-[11px] text-mocha font-medium">Click to filter menu</span>
+          </div>
+          <div id="category-breakdown-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Today's 3 Random Sale Ingredients -->
+      <div class="bg-white rounded-3xl border border-borderWarm p-5 shadow-card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amberWarm">Daily Market Specials</span>
+            <h2 class="font-display text-lg font-bold text-espresso">Today's 3 Random Sale Ingredients</h2>
+          </div>
+          <button type="button" onclick="clearSaleSlots()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand hover:bg-stone-200 text-mocha hover:text-espresso border border-borderWarm transition-colors">
+            Clear All 3 Slots
+          </button>
+        </div>
+
+        <div id="sale-slots-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Ranked Unmastered Dishes Matching Today's Sale -->
+      <div class="bg-white rounded-3xl border border-borderWarm p-5 shadow-card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sage">Smart Priority Queue</span>
+            <h2 class="font-display text-lg font-bold text-espresso">Best Dishes to Master Today</h2>
+            <p class="text-xs text-mocha">Ranked by sale matches, closest next-level readiness, and most ingredient units needed per level.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-espresso bg-sand px-3 py-2 rounded-xl border border-borderWarm cursor-pointer select-none">
+              <input id="auto-deduct-toggle" type="checkbox" checked class="rounded accent-sage">
+              <span>Auto-deduct pantry stock</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-espresso bg-sand px-3 py-2 rounded-xl border border-borderWarm cursor-pointer select-none">
+              <input id="toggle-show-all-sale" type="checkbox" onchange="renderPlanner(computeDerivedMetrics())" class="rounded accent-sage">
+              <span>Show all matches</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="ranked-sale-dishes-container" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: MENU MASTERY (ALL 148 DISHES)                     -->
+    <!-- ========================================================= -->
+    <section id="view-menu" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl border border-borderWarm p-4 sm:p-5 shadow-card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-lg font-bold text-espresso">Full Restaurant Menu Mastery</h2>
+            <p class="text-xs text-mocha">Track levels (0–10), view recipes, and upgrade dishes directly.</p>
+          </div>
+          <button onclick="openDishModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sage hover:bg-emeraldDeep text-white shadow-2xs transition-colors flex items-center gap-1.5">
+            <span>+</span>
+            <span>Add Custom Dish</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-borderWarm">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setMenuCategory('All')" data-cat="All" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage text-white">All</button>
+            <button onclick="setMenuCategory('Starter')" data-cat="Starter" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso">🥗 Starter</button>
+            <button onclick="setMenuCategory('Main')" data-cat="Main" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso">🍛 Main</button>
+            <button onclick="setMenuCategory('Dessert')" data-cat="Dessert" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso">🍰 Dessert</button>
+            <button onclick="setMenuCategory('Drink')" data-cat="Drink" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso">🍹 Drink</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <input id="menu-search" type="text" oninput="renderMenu(computeDerivedMetrics())" placeholder="Search dish or ingredient..."
+                   class="flex-1 sm:w-52 px-3.5 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso placeholder:text-mocha focus:outline-none focus:border-sage" />
+            <select id="menu-status-filter" onchange="renderMenu(computeDerivedMetrics())"
+                    class="px-3 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="all">All Statuses</option>
+              <option value="sale">On Sale Today</option>
+              <option value="upgradable">Ready to Upgrade</option>
+              <option value="inprogress">In Progress (Lv 2–9)</option>
+              <option value="unlearned">Unlearned (Lv 0)</option>
+              <option value="mastered">Mastered (Lv 10)</option>
+            </select>
+            <select id="menu-sort" onchange="renderMenu(computeDerivedMetrics())"
+                    class="px-3 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="saleRank">Sort: Sale Priority</option>
+              <option value="nextLvReady">Sort: Next Lv Chance %</option>
+              <option value="readyPct">Sort: Mastery Ready %</option>
+              <option value="canUpgrade">Sort: Most Upgradable</option>
+              <option value="levelsLeft">Sort: Fewest Levels Left</option>
+              <option value="name">Sort: Name (A–Z)</option>
+              <option value="id">Sort: Dish #</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="menu-dishes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: INGREDIENT INVENTORY PANTRY                       -->
+    <!-- ========================================================= -->
+    <section id="view-inventory" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl border border-borderWarm p-4 sm:p-5 shadow-card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-lg font-bold text-espresso">Ingredient Pantry &amp; Shopping List</h2>
+            <p class="text-xs text-mocha">Live stock counts and total quantities needed to reach Level 10 across all dishes.</p>
+          </div>
+          <button onclick="openAddIngredientModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sage hover:bg-emeraldDeep text-white shadow-2xs transition-colors flex items-center gap-1.5">
+            <span>+</span>
+            <span>Add Ingredient</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-borderWarm">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setInvFilter('all')" data-inv="all" class="inv-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage text-white">All</button>
+            <button onclick="setInvFilter('sale')" data-inv="sale" class="inv-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso">🏷️ On Sale</button>
+            <button onclick="setInvFilter('buy')" data-inv="buy" class="inv-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso">🛒 Need to Buy</button>
+            <button onclick="setInvFilter('empty')" data-inv="empty" class="inv-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso">Out of Stock (0)</button>
+            <button onclick="setInvFilter('covered')" data-inv="covered" class="inv-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso">✓ Fully Covered</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <input id="inv-search" type="text" oninput="renderInventory(computeDerivedMetrics())" placeholder="Search ingredient..."
+                   class="flex-1 sm:w-48 px-3.5 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso placeholder:text-mocha focus:outline-none focus:border-sage" />
+            <select id="inv-sort" onchange="renderInventory(computeDerivedMetrics())"
+                    class="px-3 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="alphaAsc" selected>Sort: Alphabetical (A → Z)</option>
+              <option value="alphaDesc">Sort: Alphabetical (Z → A)</option>
+              <option value="saleDeficit">Sort: On Sale &amp; Deficit</option>
+              <option value="deficitDesc">Sort: Highest Buy Deficit</option>
+              <option value="neededDesc">Sort: Most Needed</option>
+              <option value="stockAsc">Sort: Stock (Low → High)</option>
+              <option value="stockDesc">Sort: Stock (High → Low)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-borderWarm shadow-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-sand/80 border-b border-borderWarm text-[11px] font-bold uppercase tracking-wider text-mocha">
+                <th class="py-3 px-4">Ingredient</th>
+                <th class="py-3 px-3 text-center">Status</th>
+                <th class="py-3 px-3 text-center">Dishes</th>
+                <th class="py-3 px-3 text-right">To Master</th>
+                <th class="py-3 px-3 text-right">Buy Need</th>
+                <th class="py-3 px-4 text-center">In Stock</th>
+                <th class="py-3 px-4 text-right">Quick Adjust</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-borderWarm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: ADD / EDIT DISH                                  -->
+  <!-- ========================================================= -->
+  <div id="modal-dish" class="hidden fixed inset-0 z-50 bg-espresso/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-borderWarm max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-dish-title" class="font-display text-xl font-bold text-espresso">Edit Dish</h3>
+        <button onclick="closeDishModal()" class="w-8 h-8 rounded-full bg-sand hover:bg-stone-200 text-espresso font-bold">✕</button>
+      </div>
+      <input id="edit-dish-id" type="hidden" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-mocha mb-1">Dish Name</label>
+          <input id="edit-dish-name" type="text" class="w-full px-3.5 py-2 rounded-xl bg-sand border border-borderWarm text-sm font-semibold text-espresso focus:outline-none focus:border-sage" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-mocha mb-1">Category</label>
+            <select id="edit-dish-cat" class="w-full px-3.5 py-2 rounded-xl bg-sand border border-borderWarm text-sm font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="Starter">Starter</option>
+              <option value="Main">Main</option>
+              <option value="Dessert">Dessert</option>
+              <option value="Drink">Drink</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-mocha mb-1">Current Level (0–10)</label>
+            <input id="edit-dish-lv" type="number" min="0" max="10" class="w-full px-3.5 py-2 rounded-xl bg-sand border border-borderWarm text-sm font-bold text-espresso tabular-nums focus:outline-none focus:border-sage" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-mocha mb-1">Custom Dish Image URL (Optional)</label>
+          <input id="edit-dish-img" type="url" placeholder="https://static.wikia.nocookie.net/restaurantcity/..." class="w-full px-3.5 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-medium text-espresso focus:outline-none focus:border-sage" />
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-mocha">Recipe Ingredients (per level)</label>
+            <button type="button" onclick="addRecipeIngredientRow()" class="text-xs font-bold text-sage hover:underline">+ Add Ingredient</button>
+          </div>
+          <div id="edit-dish-ingredients-list" class="space-y-2"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-borderWarm">
+        <button onclick="closeDishModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sand text-mocha hover:text-espresso">Cancel</button>
+        <button onclick="saveDishFromModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-sage hover:bg-emeraldDeep text-white shadow-sm">Save Dish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: ADD INGREDIENT                                   -->
+  <!-- ========================================================= -->
+  <div id="modal-ingredient" class="hidden fixed inset-0 z-50 bg-espresso/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-borderWarm max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold text-espresso">Add New Ingredient</h3>
+        <button onclick="closeAddIngredientModal()" class="w-8 h-8 rounded-full bg-sand hover:bg-stone-200 text-espresso font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-mocha mb-1">Ingredient Name</label>
+          <input id="new-ing-name" type="text" placeholder="e.g. Truffle" class="w-full px-3.5 py-2 rounded-xl bg-sand border border-borderWarm text-sm font-semibold text-espresso focus:outline-none focus:border-sage">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-mocha mb-1">Initial Stock Quantity</label>
+          <input id="new-ing-stock" type="number" min="0" value="0" class="w-full px-3.5 py-2 rounded-xl bg-sand border border-borderWarm text-sm font-bold text-espresso tabular-nums focus:outline-none focus:border-sage">
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-borderWarm">
+        <button onclick="closeAddIngredientModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sand text-mocha hover:text-espresso">Cancel</button>
+        <button onclick="saveNewIngredient()" class="px-5 py-2 rounded-xl text-xs font-bold bg-sage hover:bg-emeraldDeep text-white shadow-sm">Add Ingredient</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: CONFIRM RESET TO ZERO                            -->
+  <!-- ========================================================= -->
+  <div id="modal-reset" class="hidden fixed inset-0 z-50 bg-espresso/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-borderWarm max-w-md w-full p-6 shadow-xl space-y-4">
+      <h3 class="font-display text-xl font-bold text-espresso">Reset All Numbers to 0?</h3>
+      <p class="text-sm text-mocha">This will set <strong class="text-espresso">all 148 dish levels to 0</strong> (Unlearned) and <strong class="text-espresso">all 71 ingredient stock counts to 0</strong> so you can start fresh. You can click <strong class="text-amber-700">Undo</strong> or <strong class="text-sage">My Data</strong> anytime to bring your populated data back.</p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-borderWarm">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sand text-mocha hover:text-espresso">Cancel</button>
+        <button onclick="resetAllToZero(); closeResetModal();" class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm">Reset All to 0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: CONFIRM RESTORE MY DATA                          -->
+  <!-- ========================================================= -->
+  <div id="modal-restore-default" class="hidden fixed inset-0 z-50 bg-espresso/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-borderWarm max-w-md w-full p-6 shadow-xl space-y-4">
+      <h3 class="font-display text-xl font-bold text-espresso">Restore My Populated Data?</h3>
+      <p class="text-sm text-mocha">This will reload your original spreadsheet levels, ingredient stock counts, and default sale slots (<strong class="text-espresso">Bread, Tofu, Mango</strong>).</p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-borderWarm">
+        <button onclick="closeRestoreDefaultModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sand text-mocha hover:text-espresso">Cancel</button>
+        <button onclick="restoreMyDefaultData(); closeRestoreDefaultModal();" class="px-5 py-2 rounded-xl text-xs font-bold bg-sage hover:bg-emeraldDeep text-white shadow-sm">Restore My Data</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getIngIcon(name) {
+      return INGREDIENT_ICONS[name] || '🥘';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    function buildDefaultState() {
+      return {
+        saleSlots: ['Bread', 'Tofu', 'Mango'],
+        ingredients: JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS)),
+        dishes: JSON.parse(JSON.stringify(DEFAULT_DISHES))
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = buildDefaultState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.dishes) || parsed.dishes.length === 0 || !parsed.ingredients || Object.keys(parsed.ingredients).length === 0) {
+          const initial = buildDefaultState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        if (!Array.isArray(parsed.saleSlots) || parsed.saleSlots.length !== 3) {
+          parsed.saleSlots = ['Bread', 'Tofu', 'Mango'];
+        }
+        return parsed;
+      } catch (e) {
+        return buildDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not persist state to localStorage:', e);
+      }
+    }
+
+    let state = loadState();
+    let activeTab = 'planner';
+    let activeMenuCategory = 'All';
+    let activeInvFilter = 'all';
+    let openSaleDropdownIdx = null;
+    let saleDropdownQuery = '';
+    const undoStack = [];
+    const MAX_UNDO_STEPS = 30;
+
+    function pushUndoSnapshot(label) {
+      undoStack.push({
+        label,
+        snapshot: JSON.parse(JSON.stringify(state))
+      });
+      if (undoStack.length > MAX_UNDO_STEPS) {
+        undoStack.shift();
+      }
+      updateUndoButtonUI();
+    }
+
+    function updateUndoButtonUI() {
+      const btn = document.getElementById('btn-header-undo');
+      const badge = document.getElementById('badge-undo-count');
+      if (!btn || !badge) return;
+      if (undoStack.length === 0) {
+        btn.disabled = true;
+        btn.title = 'Nothing to undo (Ctrl+Z)';
+        badge.classList.add('hidden');
+      } else {
+        btn.disabled = false;
+        const top = undoStack[undoStack.length - 1];
+        btn.title = `Undo: ${top.label} (Ctrl+Z)`;
+        badge.textContent = undoStack.length;
+        badge.classList.remove('hidden');
+      }
+    }
+
+    window.undoLastAction = function() {
+      if (undoStack.length === 0) return;
+      const entry = undoStack.pop();
+      state = entry.snapshot;
+      saveState();
+      updateUndoButtonUI();
+      renderAll();
+      showToast(`Undid: ${entry.label}`, 'info', false);
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          undoLastAction();
+        }
+      }
+      if (e.key === 'Escape' && openSaleDropdownIdx !== null) {
+        closeSaleDropdown();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (openSaleDropdownIdx !== null && !e.target.closest('.sale-dropdown-wrapper')) {
+        closeSaleDropdown();
+      }
+    });
+
+    // =========================================================
+    // WIKI IMAGE FETCHER + FALLBACK SVG ARTWORK
+    // =========================================================
+    let wikiImageCache = {};
+    try {
+      wikiImageCache = JSON.parse(localStorage.getItem(WIKI_IMG_CACHE_KEY) || '{}');
+    } catch (e) {
+      wikiImageCache = {};
+    }
+    const wikiPendingFetches = new Set();
+
+    function saveWikiCache() {
+      try {
+        localStorage.setItem(WIKI_IMG_CACHE_KEY, JSON.stringify(wikiImageCache));
+      } catch (e) {}
+    }
+
+    function buildDishFallbackSvg(dish) {
+      const palette = {
+        Starter: { bg: '#ECFDF5', ring: '#A7F3D0', icon: '🥗' },
+        Main: { bg: '#FFFBEB', ring: '#FDE68A', icon: '🍛' },
+        Dessert: { bg: '#FDF2F8', ring: '#FBCFE8', icon: '🍰' },
+        Drink: { bg: '#EFF6FF', ring: '#BFDBFE', icon: '🍹' }
+      }[dish.cat] || { bg: '#F3EFEA', ring: '#E6E0D6', icon: '🍽️' };
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+        <rect width="80" height="80" rx="18" fill="${palette.bg}"/>
+        <circle cx="40" cy="42" r="26" fill="#FFFFFF" stroke="${palette.ring}" stroke-width="3"/>
+        <text x="40" y="49" font-size="26" text-anchor="middle">${palette.icon}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    async function fetchWikiDishImage(dish) {
+      if (dish.customImg || wikiImageCache[dish.name] || wikiPendingFetches.has(dish.name)) return;
+      wikiPendingFetches.add(dish.name);
+      const wikiTitle = WIKI_TITLE_OVERRIDES[dish.name] || dish.name;
+      try {
+        const url = `https://restaurantcity.fandom.com/api.php?action=query&titles=${encodeURIComponent(wikiTitle)}&prop=pageimages&format=json&pithumbsize=160&origin=*`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        const pages = data?.query?.pages;
+        if (pages) {
+          const firstPage = Object.values(pages)[0];
+          const src = firstPage?.thumbnail?.source;
+          if (src) {
+            wikiImageCache[dish.name] = src;
+            saveWikiCache();
+            document.querySelectorAll(`img[data-dish-img="${CSS.escape(dish.name)}"]`).forEach(img => {
+              img.src = src;
+            });
+          } else {
+            wikiImageCache[dish.name] = 'NONE';
+            saveWikiCache();
+          }
+        }
+      } catch (e) {
+        // Silently fall back to SVG artwork
+      } finally {
+        wikiPendingFetches.delete(dish.name);
+      }
+    }
+
+    function getDishImageSrc(dish) {
+      if (dish.customImg) return dish.customImg;
+      const cached = wikiImageCache[dish.name];
+      if (cached && cached !== 'NONE') return cached;
+      if (!cached) {
+        fetchWikiDishImage(dish);
+      }
+      return buildDishFallbackSvg(dish);
+    }
+
+    // =========================================================
+    // CORE METRICS & PRIORITY RANKING ENGINE
+    // =========================================================
+    function computeDerivedMetrics() {
+      const activeSales = new Set(state.saleSlots.filter(Boolean));
+      const totalDishes = state.dishes.length;
+      let masteredDishes = 0;
+      let totalLevelsEarned = 0;
+      let totalLevelsPossible = totalDishes * 10;
+
+      const catStats = {
+        Starter: { total: 0, mastered: 0, levelsEarned: 0, levelsMax: 0 },
+        Main: { total: 0, mastered: 0, levelsEarned: 0, levelsMax: 0 },
+        Dessert: { total: 0, mastered: 0, levelsEarned: 0, levelsMax: 0 },
+        Drink: { total: 0, mastered: 0, levelsEarned: 0, levelsMax: 0 }
+      };
+
+      const ingStats = {};
+      Object.keys(state.ingredients).forEach(ingName => {
+        ingStats[ingName] = {
+          name: ingName,
+          stock: Number(state.ingredients[ingName]) || 0,
+          onSale: activeSales.has(ingName),
+          dishCount: 0,
+          totalNeeded: 0,
+          deficit: 0
+        };
+      });
+
+      const enrichedDishes = state.dishes.map(dish => {
+        const lv = Math.max(0, Math.min(10, Number(dish.lv) || 0));
+        const levelsLeft = 10 - lv;
+        const isMastered = lv >= 10;
+        if (isMastered) masteredDishes++;
+        totalLevelsEarned += lv;
+
+        if (catStats[dish.cat]) {
+          catStats[dish.cat].total++;
+          if (isMastered) catStats[dish.cat].mastered++;
+          catStats[dish.cat].levelsEarned += lv;
+          catStats[dish.cat].levelsMax += 10;
+        }
+
+        const ingEntries = Object.entries(dish.ing || {});
+        let matchedSaleIngs = [];
+        let canUpgradeNow = isMastered ? 0 : Infinity;
+        let unitsPerLevel = 0;
+        let totalUnitsToMaster = 0;
+        let unitsReadyForMastery = 0;
+        let unitsHaveForNextLv = 0;
+
+        ingEntries.forEach(([ingName, qtyPerLv]) => {
+          const q = Number(qtyPerLv) || 0;
+          const stock = Number(state.ingredients[ingName]) || 0;
+          unitsPerLevel += q;
+
+          if (!ingStats[ingName]) {
+            ingStats[ingName] = {
+              name: ingName,
+              stock,
+              onSale: activeSales.has(ingName),
+              dishCount: 0,
+              totalNeeded: 0,
+              deficit: 0
+            };
+          }
+          ingStats[ingName].dishCount++;
+
+          if (activeSales.has(ingName)) {
+            matchedSaleIngs.push(ingName);
+          }
+
+          if (!isMastered && q > 0) {
+            const possibleLvs = Math.floor(stock / q);
+            canUpgradeNow = Math.min(canUpgradeNow, possibleLvs);
+
+            const neededForFull = q * levelsLeft;
+            totalUnitsToMaster += neededForFull;
+            unitsReadyForMastery += Math.min(stock, neededForFull);
+            unitsHaveForNextLv += Math.min(stock, q);
+
+            ingStats[ingName].totalNeeded += neededForFull;
+          }
+        });
+
+        if (canUpgradeNow === Infinity) canUpgradeNow = 0;
+        const cappedUpgradable = Math.min(canUpgradeNow, levelsLeft);
+        const nextLvReadyPct = isMastered
+          ? 100
+          : (unitsPerLevel > 0 ? Math.round((unitsHaveForNextLv / unitsPerLevel) * 100) : 0);
+        const masteryReadyPct = isMastered
+          ? 100
+          : (totalUnitsToMaster > 0 ? Math.round((unitsReadyForMastery / totalUnitsToMaster) * 100) : 0);
+
+        const saleMatchCount = matchedSaleIngs.length;
+        const isSaleEligible = !isMastered && saleMatchCount > 0;
+
+        // Priority Score:
+        // 1. Sale Ingredients Matched (2 or 3 matches before 1 match)
+        // 2. Closest chance to level up next (Next Lv Ready % & Can Upgrade Now)
+        // 3. Most ingredient units needed per level (heavier recipes prioritized)
+        // 4. Overall Mastery Ready % & Fewest Levels Left
+        const saleScore = isSaleEligible
+          ? (saleMatchCount * 10000000)
+            + (nextLvReadyPct * 10000)
+            + (cappedUpgradable * 1000)
+            + (unitsPerLevel * 100)
+            + (masteryReadyPct * 10)
+            + (10 - levelsLeft)
+          : 0;
+
+        return {
+          ...dish,
+          lv,
+          levelsLeft,
+          isMastered,
+          matchedSaleIngs,
+          saleMatchCount,
+          isSaleEligible,
+          canUpgradeNow: cappedUpgradable,
+          rawCanUpgrade: canUpgradeNow,
+          unitsPerLevel,
+          nextLvReadyPct,
+          masteryReadyPct,
+          saleScore,
+          saleRank: null
+        };
+      });
+
+      Object.values(ingStats).forEach(st => {
+        st.deficit = Math.max(0, st.totalNeeded - st.stock);
+      });
+
+      const rankedSaleDishes = enrichedDishes
+        .filter(d => d.isSaleEligible)
+        .sort((a, b) => b.saleScore - a.saleScore || a.id - b.id);
+
+      rankedSaleDishes.forEach((d, idx) => {
+        d.saleRank = idx + 1;
+      });
+
+      const completionPct = totalLevelsPossible > 0
+        ? ((totalLevelsEarned / totalLevelsPossible) * 100).toFixed(1)
+        : '0.0';
+
+      return {
+        totalDishes,
+        masteredDishes,
+        levelsLeftTotal: totalLevelsPossible - totalLevelsEarned,
+        completionPct,
+        catStats,
+        ingStats,
+        dishes: enrichedDishes,
+        rankedSaleDishes
+      };
+    }
+
+    // =========================================================
+    // NAVIGATION & FILTER CONTROLLERS
+    // =========================================================
+    window.switchTab = function(tabName) {
+      activeTab = tabName;
+      ['planner', 'menu', 'inventory'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.classList.add('bg-sage', 'text-white', 'shadow-2xs');
+          btn.classList.remove('text-mocha', 'hover:text-espresso');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.remove('bg-sage', 'text-white', 'shadow-2xs');
+          btn.classList.add('text-mocha', 'hover:text-espresso');
+        }
+      });
+      renderAll();
+    };
+
+    window.setMenuCategory = function(cat) {
+      activeMenuCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        if (pill.dataset.cat === cat) {
+          pill.classList.add('bg-sage', 'text-white');
+          pill.classList.remove('bg-sand', 'text-mocha');
+        } else {
+          pill.classList.remove('bg-sage', 'text-white');
+          pill.classList.add('bg-sand', 'text-mocha');
+        }
+      });
+      renderMenu(computeDerivedMetrics());
+    };
+
+    window.jumpToMenuCategory = function(cat) {
+      switchTab('menu');
+      setMenuCategory(cat);
+    };
+
+    window.setInvFilter = function(filter) {
+      activeInvFilter = filter;
+      document.querySelectorAll('.inv-filter-pill').forEach(pill => {
+        if (pill.dataset.inv === filter) {
+          pill.classList.add('bg-sage', 'text-white');
+          pill.classList.remove('bg-sand', 'text-mocha');
+        } else {
+          pill.classList.remove('bg-sage', 'text-white');
+          pill.classList.add('bg-sand', 'text-mocha');
+        }
+      });
+      renderInventory(computeDerivedMetrics());
+    };
+
+    // =========================================================
+    // CUSTOM SEARCHABLE SALE INGREDIENT DROPDOWNS
+    // =========================================================
+    window.toggleSaleDropdown = function(slotIdx, event) {
+      if (event) event.stopPropagation();
+      if (openSaleDropdownIdx === slotIdx) {
+        closeSaleDropdown();
+      } else {
+        openSaleDropdownIdx = slotIdx;
+        saleDropdownQuery = '';
+        renderPlanner(computeDerivedMetrics());
+        setTimeout(() => {
+          const inp = document.getElementById(`sale-dropdown-search-${slotIdx}`);
+          if (inp) inp.focus();
+        }, 10);
+      }
+    };
+
+    window.closeSaleDropdown = function() {
+      openSaleDropdownIdx = null;
+      saleDropdownQuery = '';
+      renderPlanner(computeDerivedMetrics());
+    };
+
+    window.filterSaleDropdown = function(slotIdx, query) {
+      saleDropdownQuery = query;
+      const listEl = document.getElementById(`sale-dropdown-list-${slotIdx}`);
+      if (!listEl) return;
+      listEl.innerHTML = buildSaleDropdownOptionsHtml(slotIdx, query);
+    };
+
+    function buildSaleDropdownOptionsHtml(slotIdx, query) {
+      const currentVal = state.saleSlots[slotIdx] || '';
+      const otherSelected = new Set(state.saleSlots.filter((v, i) => i !== slotIdx && v));
+      const q = (query || '').trim().toLowerCase();
+      const sortedNames = Object.keys(state.ingredients)
+        .sort((a, b) => a.localeCompare(b))
+        .filter(name => !q || name.toLowerCase().includes(q));
+
+      let html = `
+        <button type="button" onclick="selectSaleSlot(${slotIdx}, '')"
+                class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${!currentVal ? 'bg-amber-100/80 text-amber-950' : 'text-mocha hover:bg-sand hover:text-espresso'}">
+          <span>— None / Empty Slot —</span>
+          ${!currentVal ? '<span class="text-amber-700 font-bold">✓</span>' : ''}
+        </button>
+      `;
+
+      if (sortedNames.length === 0) {
+        html += `<div class="px-3 py-4 text-center text-xs text-mocha">No ingredients matching "${escapeHtml(query)}"</div>`;
+        return html;
+      }
+
+      sortedNames.forEach(name => {
+        const isSelected = name === currentVal;
+        const inOtherSlot = otherSelected.has(name);
+        html += `
+          <button type="button" onclick="selectSaleSlot(${slotIdx}, '${escapeAttr(name)}')"
+                  class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${isSelected ? 'bg-amber-100 text-amber-950 font-bold' : 'text-espresso hover:bg-sand'}">
+            <span class="flex items-center gap-2 truncate">
+              <span class="text-base leading-none">${getIngIcon(name)}</span>
+              <span class="truncate">${escapeHtml(name)}</span>
+            </span>
+            <span class="shrink-0 ml-2 flex items-center gap-1.5">
+              ${inOtherSlot ? '<span class="px-1.5 py-0.5 rounded-md bg-stone-200 text-mocha text-[10px]">Active</span>' : ''}
+              ${isSelected ? '<span class="text-amber-700 font-bold">✓</span>' : ''}
+            </span>
+          </button>
+        `;
+      });
+
+      return html;
+    }
+
+    window.selectSaleSlot = function(slotIdx, ingName) {
+      pushUndoSnapshot(`Changed Sale Slot #${slotIdx + 1}`);
+      state.saleSlots[slotIdx] = ingName;
+      openSaleDropdownIdx = null;
+      saleDropdownQuery = '';
+      saveState();
+      renderAll();
+    };
+
+    window.clearSaleSlots = function() {
+      pushUndoSnapshot('Cleared all 3 sale slots');
+      state.saleSlots = ['', '', ''];
+      openSaleDropdownIdx = null;
+      saveState();
+      renderAll();
+    };
+
+    // =========================================================
+    // STOCK ADJUSTMENT & DISH LEVEL UP ACTIONS
+    // =========================================================
+    window.adjustStock = function(ingName, delta) {
+      const prev = Number(state.ingredients[ingName]) || 0;
+      const next = Math.max(0, prev + delta);
+      if (prev === next) return;
+      pushUndoSnapshot(`${delta > 0 ? '+' : ''}${delta} ${ingName}`);
+      state.ingredients[ingName] = next;
+      saveState();
+      renderAll();
+    };
+
+    window.setStockExact = function(ingName, val) {
+      const prev = Number(state.ingredients[ingName]) || 0;
+      const next = Math.max(0, parseInt(val, 10) || 0);
+      if (prev === next) return;
+      pushUndoSnapshot(`Set ${ingName} stock to ${next}`);
+      state.ingredients[ingName] = next;
+      saveState();
+      renderAll();
+    };
+
+    window.buyNeededForIngredient = function(ingName) {
+      const metrics = computeDerivedMetrics();
+      const st = metrics.ingStats[ingName];
+      if (!st || st.deficit <= 0) return;
+      pushUndoSnapshot(`Bought +${st.deficit} ${ingName}`);
+      state.ingredients[ingName] = st.stock + st.deficit;
+      saveState();
+      renderAll();
+      showToast(`Added +${st.deficit} ${ingName} to pantry!`, 'success', true);
+    };
+
+    window.upgradeDish = function(dishId, levelsToAdd = 1) {
+      const dish = state.dishes.find(d => d.id === dishId);
+      if (!dish || dish.lv >= 10) return;
+
+      const actualAdd = Math.min(levelsToAdd, 10 - dish.lv);
+      const autoDeduct = document.getElementById('auto-deduct-toggle')?.checked ?? true;
+
+      if (autoDeduct) {
+        for (const [ingName, qty] of Object.entries(dish.ing || {})) {
+          const needed = qty * actualAdd;
+          const have = Number(state.ingredients[ingName]) || 0;
+          if (have < needed) {
+            showToast(`Not enough ${ingName} (need ${needed}, have ${have})`, 'error', false);
+            return;
+          }
+        }
+      }
+
+      pushUndoSnapshot(`Leveled up ${dish.name} (+${actualAdd})`);
+
+      if (autoDeduct) {
+        for (const [ingName, qty] of Object.entries(dish.ing || {})) {
+          state.ingredients[ingName] = Math.max(0, (Number(state.ingredients[ingName]) || 0) - (qty * actualAdd));
+        }
+      }
+
+      dish.lv += actualAdd;
+      saveState();
+      renderAll();
+
+      const statusMsg = dish.lv >= 10
+        ? `🎉 MASTERED ${dish.name} (Level 10)!`
+        : `⬆️ ${dish.name} upgraded to Level ${dish.lv}!`;
+      showToast(statusMsg, 'success', true);
+    };
+
+    window.setDishLevelExact = function(dishId, newLv) {
+      const dish = state.dishes.find(d => d.id === dishId);
+      if (!dish) return;
+      const clamped = Math.max(0, Math.min(10, parseInt(newLv, 10) || 0));
+      if (dish.lv === clamped) return;
+      pushUndoSnapshot(`Set ${dish.name} to Lv ${clamped}`);
+      dish.lv = clamped;
+      saveState();
+      renderAll();
+    };
+
+    // =========================================================
+    // RENDERERS (PLANNER, MENU, INVENTORY)
+    // =========================================================
+    function renderAll() {
+      const metrics = computeDerivedMetrics();
+      document.getElementById('badge-menu-count').textContent = metrics.totalDishes;
+      document.getElementById('badge-ing-count').textContent = Object.keys(state.ingredients).length;
+      updateUndoButtonUI();
+
+      if (activeTab === 'planner') renderPlanner(metrics);
+      if (activeTab === 'menu') renderMenu(metrics);
+      if (activeTab === 'inventory') renderInventory(metrics);
+    }
+
+    function renderPlanner(metrics) {
+      document.getElementById('kpi-completion-pct').textContent = `${metrics.completionPct}%`;
+      document.getElementById('kpi-master-bar').style.width = `${metrics.completionPct}%`;
+      document.getElementById('kpi-total-dishes').textContent = metrics.totalDishes;
+      document.getElementById('kpi-mastered-dishes').textContent = metrics.masteredDishes;
+      document.getElementById('kpi-levels-left').textContent = metrics.levelsLeftTotal;
+      document.getElementById('kpi-sale-eligible').textContent = metrics.rankedSaleDishes.length;
+
+      // Category Breakdown
+      const catIcons = { Starter: '🥗', Main: '🍛', Dessert: '🍰', Drink: '🍹' };
+      const catContainer = document.getElementById('category-breakdown-list');
+      catContainer.innerHTML = Object.entries(metrics.catStats).map(([cat, st]) => {
+        const pct = st.levelsMax > 0 ? Math.round((st.levelsEarned / st.levelsMax) * 100) : 0;
+        return `
+          <button type="button" onclick="jumpToMenuCategory('${cat}')"
+                  class="w-full text-left p-2 rounded-2xl hover:bg-sand transition-colors flex items-center justify-between gap-3 group">
+            <div class="flex items-center gap-2 min-w-[105px]">
+              <span class="text-base">${catIcons[cat] || '🍽️'}</span>
+              <span class="text-xs font-bold text-espresso group-hover:text-sage">${cat}</span>
+            </div>
+            <div class="flex-1 h-2 bg-sand group-hover:bg-white rounded-full overflow-hidden border border-borderWarm">
+              <div class="h-full bg-sage rounded-full" style="width: ${pct}%"></div>
+            </div>
+            <div class="text-right text-[11px] font-bold text-mocha tabular-nums min-w-[78px]">
+              ${st.mastered}/${st.total} <span class="text-sage">(${pct}%)</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Today's 3 Random Sale Slots
+      const slotsGrid = document.getElementById('sale-slots-grid');
+      slotsGrid.innerHTML = [0, 1, 2].map(idx => {
+        const selectedIng = state.saleSlots[idx] || '';
+        const st = selectedIng ? metrics.ingStats[selectedIng] : null;
+        const isDropdownOpen = openSaleDropdownIdx === idx;
+
+        return `
+          <div class="sale-dropdown-wrapper relative rounded-2xl border ${selectedIng ? 'border-amber-300 bg-amber-50/35' : 'border-borderWarm bg-sand/40'} p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider ${selectedIng ? 'text-amber-800' : 'text-mocha'}">Sale Slot #${idx + 1}</span>
+                ${selectedIng ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-950">50% OFF</span>` : ''}
+              </div>
+
+              <!-- Custom Searchable Ingredient Trigger -->
+              <div class="relative">
+                <button type="button" onclick="toggleSaleDropdown(${idx}, event)"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-white border ${isDropdownOpen ? 'border-amber-500 ring-2 ring-amber-200' : 'border-borderWarm hover:border-amber-400'} text-left flex items-center justify-between gap-2 shadow-2xs transition-all">
+                  <span class="flex items-center gap-2 truncate">
+                    <span class="text-lg leading-none">${selectedIng ? getIngIcon(selectedIng) : '🏷️'}</span>
+                    <span class="text-sm font-bold ${selectedIng ? 'text-espresso' : 'text-mocha'} truncate">
+                      ${selectedIng ? escapeHtml(selectedIng) : 'Select sale ingredient...'}
+                    </span>
+                  </span>
+                  <span class="text-xs text-mocha shrink-0 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}">▼</span>
+                </button>
+
+                ${isDropdownOpen ? `
+                  <div onclick="event.stopPropagation()" class="absolute left-0 right-0 mt-1.5 z-40 bg-white rounded-2xl border border-borderWarm shadow-dropdown p-2 space-y-1.5">
+                    <input id="sale-dropdown-search-${idx}" type="text" value="${escapeHtml(saleDropdownQuery)}"
+                           oninput="filterSaleDropdown(${idx}, this.value)"
+                           placeholder="Type ingredient name..."
+                           class="w-full px-3 py-1.5 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso placeholder:text-mocha focus:outline-none focus:border-amber-500" />
+                    <div id="sale-dropdown-list-${idx}" class="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
+                      ${buildSaleDropdownOptionsHtml(idx, saleDropdownQuery)}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            ${st ? `
+              <div class="space-y-2.5 pt-1">
+                <div class="grid grid-cols-3 gap-1.5 text-center">
+                  <div class="bg-white rounded-xl p-2 border border-borderWarm">
+                    <span class="block text-[10px] font-bold uppercase text-mocha">In Stock</span>
+                    <span class="font-display text-base font-bold text-espresso tabular-nums">${st.stock}</span>
+                  </div>
+                  <div class="bg-white rounded-xl p-2 border border-borderWarm">
+                    <span class="block text-[10px] font-bold uppercase text-mocha">To Master</span>
+                    <span class="font-display text-base font-bold text-espresso tabular-nums">${st.totalNeeded}</span>
+                  </div>
+                  <div class="bg-white rounded-xl p-2 border ${st.deficit > 0 ? 'border-amber-300 bg-amber-50/60' : 'border-emerald-200 bg-emerald-50/60'}">
+                    <span class="block text-[10px] font-bold uppercase ${st.deficit > 0 ? 'text-amber-800' : 'text-emerald-700'}">Buy Target</span>
+                    <span class="font-display text-base font-bold ${st.deficit > 0 ? 'text-amber-900' : 'text-emerald-800'} tabular-nums">${st.deficit > 0 ? st.deficit : '✓ 0'}</span>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="adjustStock('${escapeAttr(selectedIng)}', 1)" class="flex-1 py-1.5 rounded-xl bg-white hover:bg-sand border border-borderWarm text-xs font-bold text-espresso transition-colors">+1</button>
+                  <button type="button" onclick="adjustStock('${escapeAttr(selectedIng)}', 5)" class="flex-1 py-1.5 rounded-xl bg-white hover:bg-sand border border-borderWarm text-xs font-bold text-espresso transition-colors">+5</button>
+                  <button type="button" onclick="adjustStock('${escapeAttr(selectedIng)}', 10)" class="flex-1 py-1.5 rounded-xl bg-white hover:bg-sand border border-borderWarm text-xs font-bold text-espresso transition-colors">+10</button>
+                  ${st.deficit > 0 ? `
+                    <button type="button" onclick="buyNeededForIngredient('${escapeAttr(selectedIng)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-2xs transition-colors">
+                      Buy +${st.deficit}
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            ` : `
+              <div class="py-4 text-center text-xs text-mocha bg-white/60 rounded-xl border border-dashed border-borderWarm">
+                Choose an ingredient above to track stock &amp; highlight matching dishes.
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      // Ranked Unmastered Dishes Matching Today's Sale
+      const showAll = document.getElementById('toggle-show-all-sale')?.checked ?? false;
+      const listToShow = showAll ? metrics.rankedSaleDishes : metrics.rankedSaleDishes.slice(0, 20);
+      const rankedContainer = document.getElementById('ranked-sale-dishes-container');
+
+      if (listToShow.length === 0) {
+        rankedContainer.innerHTML = `
+          <div class="py-10 text-center bg-sand/50 rounded-2xl border border-dashed border-borderWarm space-y-2">
+            <p class="text-sm font-bold text-espresso">No unmastered dishes match today's sale ingredients.</p>
+            <p class="text-xs text-mocha">Select active sale ingredients above or switch to the Menu Mastery tab to view all dishes.</p>
+          </div>
+        `;
+        return;
+      }
+
+      rankedContainer.innerHTML = listToShow.map(dish => {
+        const canBuild = dish.canUpgradeNow > 0;
+        const ingPills = Object.entries(dish.ing || {}).map(([ingName, qty]) => {
+          const stock = Number(state.ingredients[ingName]) || 0;
+          const isSale = dish.matchedSaleIngs.includes(ingName);
+          const hasEnoughForOne = stock >= qty;
+          return `
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border ${
+              isSale
+                ? 'bg-amber-100/90 border-amber-300 text-amber-950'
+                : hasEnoughForOne
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-sand border-borderWarm text-mocha'
+            }">
+              <span>${getIngIcon(ingName)}</span>
+              <span>${escapeHtml(ingName)}</span>
+              <span class="font-bold tabular-nums">(${stock}/${qty})</span>
+            </span>
+          `;
+        }).join('');
+
+        return `
+          <div class="rounded-2xl border ${canBuild ? 'border-emerald-300 bg-emerald-50/25' : 'border-borderWarm bg-white'} p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 transition-all hover:shadow-soft">
+            <div class="flex items-start sm:items-center gap-3.5">
+              <!-- Rank Badge -->
+              <div class="w-9 h-9 rounded-xl ${dish.saleRank <= 3 ? 'bg-amber-500 text-white' : 'bg-sand text-espresso border border-borderWarm'} font-display font-bold text-sm flex items-center justify-center shrink-0">
+                #${dish.saleRank}
+              </div>
+
+              <!-- Dish Thumbnail -->
+              <img data-dish-img="${escapeHtml(dish.name)}" src="${getDishImageSrc(dish)}" alt="${escapeHtml(dish.name)}"
+                   onerror="this.onerror=null; this.src='${buildDishFallbackSvg(dish)}';"
+                   class="w-12 h-12 rounded-2xl object-contain bg-sand border border-borderWarm p-1 shrink-0" />
+
+              <!-- Dish Title & Recipe Breakdown -->
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-display text-base font-bold text-espresso leading-snug">${escapeHtml(dish.name)}</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sand text-mocha border border-borderWarm">${dish.cat}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                    ${dish.saleMatchCount} Sale Match${dish.saleMatchCount > 1 ? 'es' : ''}
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${ingPills}
+                </div>
+              </div>
+            </div>
+
+            <!-- Level Progress & Upgrade Action Buttons -->
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-borderWarm">
+              <div class="flex items-center gap-3 text-right">
+                <div>
+                  <span class="block text-[10px] font-bold uppercase text-mocha">Next Lv Ready</span>
+                  <span class="text-xs font-bold ${dish.nextLvReadyPct >= 100 ? 'text-emerald-700' : 'text-espresso'} tabular-nums">
+                    ${dish.nextLvReadyPct}% <span class="text-mocha font-medium">(${dish.unitsPerLevel} u/lv)</span>
+                  </span>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold uppercase text-mocha">Level</span>
+                  <span class="font-display text-sm font-bold text-espresso tabular-nums">Lv ${dish.lv} <span class="text-mocha font-normal text-xs">(${dish.levelsLeft} left)</span></span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="upgradeDish(${dish.id}, 1)"
+                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 ${
+                          canBuild
+                            ? 'bg-sage hover:bg-emeraldDeep text-white shadow-2xs'
+                            : 'bg-sand hover:bg-stone-200 text-mocha'
+                        }">
+                  <span>+1 Lv</span>
+                </button>
+                ${dish.canUpgradeNow > 1 ? `
+                  <button type="button" onclick="upgradeDish(${dish.id}, ${dish.canUpgradeNow})"
+                          class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-2xs transition-colors tabular-nums">
+                    +${dish.canUpgradeNow} Max
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMenu(metrics) {
+      const searchQ = (document.getElementById('menu-search')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('menu-status-filter')?.value || 'all';
+      const sortMode = document.getElementById('menu-sort')?.value || 'saleRank';
+
+      let filtered = metrics.dishes.filter(d => {
+        if (activeMenuCategory !== 'All' && d.cat !== activeMenuCategory) return false;
+        if (searchQ) {
+          const matchName = d.name.toLowerCase().includes(searchQ);
+          const matchIng = Object.keys(d.ing || {}).some(i => i.toLowerCase().includes(searchQ));
+          if (!matchName && !matchIng) return false;
+        }
+        if (statusFilter === 'sale' && !d.isSaleEligible) return false;
+        if (statusFilter === 'upgradable' && d.canUpgradeNow <= 0) return false;
+        if (statusFilter === 'inprogress' && (d.lv < 1 || d.lv >= 10)) return false;
+        if (statusFilter === 'unlearned' && d.lv !== 0) return false;
+        if (statusFilter === 'mastered' && !d.isMastered) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortMode === 'saleRank') {
+          if (a.isSaleEligible && b.isSaleEligible) return a.saleRank - b.saleRank;
+          if (a.isSaleEligible) return -1;
+          if (b.isSaleEligible) return 1;
+          return b.nextLvReadyPct - a.nextLvReadyPct || a.id - b.id;
+        }
+        if (sortMode === 'nextLvReady') return b.nextLvReadyPct - a.nextLvReadyPct || b.unitsPerLevel - a.unitsPerLevel;
+        if (sortMode === 'readyPct') return b.masteryReadyPct - a.masteryReadyPct || a.levelsLeft - b.levelsLeft;
+        if (sortMode === 'canUpgrade') return b.canUpgradeNow - a.canUpgradeNow || b.nextLvReadyPct - a.nextLvReadyPct;
+        if (sortMode === 'levelsLeft') return a.levelsLeft - b.levelsLeft || a.id - b.id;
+        if (sortMode === 'name') return a.name.localeCompare(b.name);
+        return a.id - b.id;
+      });
+
+      const grid = document.getElementById('menu-dishes-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center bg-white rounded-3xl border border-borderWarm text-sm font-semibold text-mocha">No dishes match your current filters.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(dish => {
+        const statusBadge = dish.isMastered
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">★ Mastered</span>`
+          : dish.lv === 0
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sand text-mocha border border-borderWarm">Unlearned (Lv 0)</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">Level ${dish.lv} / 10</span>`;
+
+        const ingListHtml = Object.entries(dish.ing || {}).map(([ingName, qty]) => {
+          const stock = Number(state.ingredients[ingName]) || 0;
+          const isSale = dish.matchedSaleIngs.includes(ingName);
+          return `
+            <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg ${isSale ? 'bg-amber-100/70 text-amber-950 font-semibold' : 'bg-sand/60 text-espresso'}">
+              <span class="flex items-center gap-1.5 truncate">
+                <span>${getIngIcon(ingName)}</span>
+                <span class="truncate">${escapeHtml(ingName)}</span>
+              </span>
+              <span class="tabular-nums font-bold ${stock >= qty ? 'text-emerald-700' : 'text-mocha'}">${stock}/${qty}</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-3xl border ${dish.isMastered ? 'border-emerald-300' : dish.isSaleEligible ? 'border-amber-300' : 'border-borderWarm'} p-4 shadow-card flex flex-col justify-between gap-3.5">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-center gap-3">
+                  <img data-dish-img="${escapeHtml(dish.name)}" src="${getDishImageSrc(dish)}" alt="${escapeHtml(dish.name)}"
+                       onerror="this.onerror=null; this.src='${buildDishFallbackSvg(dish)}';"
+                       class="w-12 h-12 rounded-2xl object-contain bg-sand border border-borderWarm p-1 shrink-0" />
+                  <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-mocha">#${dish.id} • ${dish.cat}</span>
+                    <h3 class="font-display text-base font-bold text-espresso leading-tight">${escapeHtml(dish.name)}</h3>
+                  </div>
+                </div>
+                <button type="button" onclick="openDishModal(${dish.id})" title="Edit Dish Recipe" class="p-1.5 rounded-xl bg-sand hover:bg-stone-200 text-mocha hover:text-espresso text-xs">
+                  ✏️
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                ${statusBadge}
+                ${dish.isSaleEligible ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">🏷️ On Sale (#${dish.saleRank})</span>` : ''}
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="space-y-1">
+                <div class="w-full h-2 bg-sand rounded-full overflow-hidden border border-borderWarm">
+                  <div class="h-full ${dish.isMastered ? 'bg-emerald-500' : 'bg-sage'} rounded-full" style="width: ${dish.lv * 10}%"></div>
+                </div>
+                <div class="flex justify-between text-[10px] font-bold text-mocha tabular-nums">
+                  <span>Next Lv: ${dish.nextLvReadyPct}%</span>
+                  <span>Mastery Stock: ${dish.masteryReadyPct}%</span>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                ${ingListHtml}
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-borderWarm flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="setDishLevelExact(${dish.id}, ${dish.lv - 1})" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-xs text-espresso">-</button>
+                <span class="px-2 text-xs font-bold text-espresso tabular-nums">Lv ${dish.lv}</span>
+                <button type="button" onclick="setDishLevelExact(${dish.id}, ${dish.lv + 1})" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-xs text-espresso">+</button>
+              </div>
+              ${!dish.isMastered ? `
+                <button type="button" onclick="upgradeDish(${dish.id}, 1)"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                          dish.canUpgradeNow > 0
+                            ? 'bg-sage hover:bg-emeraldDeep text-white shadow-2xs'
+                            : 'bg-sand hover:bg-stone-200 text-mocha'
+                        }">
+                  Upgrade (+1 Lv)
+                </button>
+              ` : `<span class="text-xs font-bold text-emerald-700">✓ Complete</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderInventory(metrics) {
+      const searchQ = (document.getElementById('inv-search')?.value || '').trim().toLowerCase();
+      const sortMode = document.getElementById('inv-sort')?.value || 'alphaAsc';
+
+      let items = Object.values(metrics.ingStats).filter(st => {
+        if (searchQ && !st.name.toLowerCase().includes(searchQ)) return false;
+        if (activeInvFilter === 'sale' && !st.onSale) return false;
+        if (activeInvFilter === 'buy' && st.deficit <= 0) return false;
+        if (activeInvFilter === 'empty' && st.stock > 0) return false;
+        if (activeInvFilter === 'covered' && st.deficit > 0) return false;
+        return true;
+      });
+
+      items.sort((a, b) => {
+        if (sortMode === 'alphaAsc') return a.name.localeCompare(b.name);
+        if (sortMode === 'alphaDesc') return b.name.localeCompare(a.name);
+        if (sortMode === 'saleDeficit') {
+          if (a.onSale !== b.onSale) return a.onSale ? -1 : 1;
+          return b.deficit - a.deficit || a.name.localeCompare(b.name);
+        }
+        if (sortMode === 'deficitDesc') return b.deficit - a.deficit || a.name.localeCompare(b.name);
+        if (sortMode === 'neededDesc') return b.totalNeeded - a.totalNeeded || a.name.localeCompare(b.name);
+        if (sortMode === 'stockAsc') return a.stock - b.stock || a.name.localeCompare(b.name);
+        if (sortMode === 'stockDesc') return b.stock - a.stock || a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name);
+      });
+
+      const tbody = document.getElementById('inventory-table-body');
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs font-semibold text-mocha">No ingredients match your current filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items.map(st => {
+        return `
+          <tr class="hover:bg-sand/40 transition-colors ${st.onSale ? 'bg-amber-50/40' : ''}">
+            <td class="py-3 px-4 font-bold text-espresso">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">${getIngIcon(st.name)}</span>
+                <span>${escapeHtml(st.name)}</span>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center">
+              ${st.onSale
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300">🏷️ ON SALE</span>`
+                : st.deficit === 0
+                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">✓ Covered</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sand text-mocha">Regular</span>`
+              }
+            </td>
+            <td class="py-3 px-3 text-center font-semibold text-mocha tabular-nums">${st.dishCount}</td>
+            <td class="py-3 px-3 text-right font-semibold text-espresso tabular-nums">${st.totalNeeded}</td>
+            <td class="py-3 px-3 text-right font-bold tabular-nums ${st.deficit > 0 ? 'text-amber-800' : 'text-emerald-700'}">
+              ${st.deficit > 0 ? st.deficit : '0'}
+            </td>
+            <td class="py-3 px-4 text-center">
+              <input type="number" min="0" value="${st.stock}"
+                     onchange="setStockExact('${escapeAttr(st.name)}', this.value)"
+                     class="w-16 px-2 py-1 rounded-xl bg-sand border border-borderWarm text-center font-bold text-espresso tabular-nums focus:outline-none focus:border-sage" />
+            </td>
+            <td class="py-3 px-4 text-right">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="adjustStock('${escapeAttr(st.name)}', -1)" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-espresso">-1</button>
+                <button type="button" onclick="adjustStock('${escapeAttr(st.name)}', 1)" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-espresso">+1</button>
+                <button type="button" onclick="adjustStock('${escapeAttr(st.name)}', 5)" class="px-2 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-espresso">+5</button>
+                ${st.deficit > 0 ? `
+                  <button type="button" onclick="buyNeededForIngredient('${escapeAttr(st.name)}')" class="ml-1 px-2.5 h-7 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+                    +${st.deficit}
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // MODALS (DISH EDITOR, INGREDIENT CREATOR, RESET / RESTORE)
+    // =========================================================
+    window.openDishModal = function(dishId = null) {
+      const modal = document.getElementById('modal-dish');
+      const title = document.getElementById('modal-dish-title');
+      const idInput = document.getElementById('edit-dish-id');
+      const nameInput = document.getElementById('edit-dish-name');
+      const catInput = document.getElementById('edit-dish-cat');
+      const lvInput = document.getElementById('edit-dish-lv');
+      const imgInput = document.getElementById('edit-dish-img');
+      const listEl = document.getElementById('edit-dish-ingredients-list');
+
+      listEl.innerHTML = '';
+
+      if (dishId) {
+        const dish = state.dishes.find(d => d.id === dishId);
+        if (!dish) return;
+        title.textContent = `Edit Dish #${dish.id}`;
+        idInput.value = dish.id;
+        nameInput.value = dish.name;
+        catInput.value = dish.cat;
+        lvInput.value = dish.lv;
+        imgInput.value = dish.customImg || '';
+        Object.entries(dish.ing || {}).forEach(([ingName, qty]) => {
+          addRecipeIngredientRow(ingName, qty);
+        });
+      } else {
+        title.textContent = 'Add Custom Dish';
+        idInput.value = '';
+        nameInput.value = '';
+        catInput.value = 'Main';
+        lvInput.value = 0;
+        imgInput.value = '';
+        addRecipeIngredientRow('Rice', 1);
+      }
+
+      modal.classList.remove('hidden');
+    };
+
+    window.closeDishModal = function() {
+      document.getElementById('modal-dish').classList.add('hidden');
+    };
+
+    window.addRecipeIngredientRow = function(selectedIng = '', qty = 1) {
+      const listEl = document.getElementById('edit-dish-ingredients-list');
+      const allIngs = Object.keys(state.ingredients).sort((a, b) => a.localeCompare(b));
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2';
+      row.innerHTML = `
+        <select class="recipe-ing-select flex-1 px-3 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso">
+          ${allIngs.map(i => `<option value="${escapeHtml(i)}" ${i === selectedIng ? 'selected' : ''}>${escapeHtml(i)}</option>`).join('')}
+        </select>
+        <input type="number" min="1" max="20" value="${qty}" class="recipe-ing-qty w-16 px-2.5 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-bold text-center text-espresso tabular-nums" />
+        <button type="button" onclick="this.parentElement.remove()" class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">✕</button>
+      `;
+      listEl.appendChild(row);
+    };
+
+    window.saveDishFromModal = function() {
+      const idVal = document.getElementById('edit-dish-id').value;
+      const name = document.getElementById('edit-dish-name').value.trim();
+      const cat = document.getElementById('edit-dish-cat').value;
+      const lv = Math.max(0, Math.min(10, parseInt(document.getElementById('edit-dish-lv').value, 10) || 0));
+      const customImg = document.getElementById('edit-dish-img').value.trim();
+
+      if (!name) {
+        showToast('Please enter a dish name.', 'error', false);
+        return;
+      }
+
+      const ingMap = {};
+      document.querySelectorAll('#edit-dish-ingredients-list > div').forEach(row => {
+        const ingName = row.querySelector('.recipe-ing-select').value;
+        const qty = Math.max(1, parseInt(row.querySelector('.recipe-ing-qty').value, 10) || 1);
+        if (ingName) ingMap[ingName] = (ingMap[ingName] || 0) + qty;
+      });
+
+      if (Object.keys(ingMap).length === 0) {
+        showToast('Please include at least one recipe ingredient.', 'error', false);
+        return;
+      }
+
+      if (idVal) {
+        const dish = state.dishes.find(d => d.id === Number(idVal));
+        if (dish) {
+          pushUndoSnapshot(`Edited ${dish.name}`);
+          dish.name = name;
+          dish.cat = cat;
+          dish.lv = lv;
+          dish.ing = ingMap;
+          dish.customImg = customImg || undefined;
+        }
+      } else {
+        pushUndoSnapshot(`Added ${name}`);
+        const nextId = state.dishes.reduce((max, d) => Math.max(max, d.id), 0) + 1;
+        state.dishes.push({
+          id: nextId,
+          name,
+          cat,
+          lv,
+          ing: ingMap,
+          customImg: customImg || undefined
+        });
+      }
+
+      saveState();
+      closeDishModal();
+      renderAll();
+      showToast(`Saved "${name}"!`, 'success', true);
+    };
+
+    window.openAddIngredientModal = function() {
+      document.getElementById('new-ing-name').value = '';
+      document.getElementById('new-ing-stock').value = 0;
+      document.getElementById('modal-ingredient').classList.remove('hidden');
+    };
+
+    window.closeAddIngredientModal = function() {
+      document.getElementById('modal-ingredient').classList.add('hidden');
+    };
+
+    window.saveNewIngredient = function() {
+      const name = document.getElementById('new-ing-name').value.trim();
+      const stock = Math.max(0, parseInt(document.getElementById('new-ing-stock').value, 10) || 0);
+      if (!name) {
+        showToast('Please enter an ingredient name.', 'error', false);
+        return;
+      }
+      pushUndoSnapshot(`Added ingredient ${name}`);
+      state.ingredients[name] = stock;
+      saveState();
+      closeAddIngredientModal();
+      renderAll();
+      showToast(`Added "${name}" to pantry!`, 'success', true);
+    };
+
+    window.resetAllToZero = function() {
+      pushUndoSnapshot('Reset all numbers to 0');
+      state.dishes.forEach(d => {
+        d.lv = 0;
+      });
+      Object.keys(state.ingredients).forEach(k => {
+        state.ingredients[k] = 0;
+      });
+      saveState();
+      renderAll();
+      showToast('Reset complete: All dish levels and ingredient stocks set to 0.', 'info', true);
+    };
+
+    window.restoreMyDefaultData = function() {
+      pushUndoSnapshot('Restored my populated data');
+      state = buildDefaultState();
+      saveState();
+      renderAll();
+      showToast('Your populated Restaurant City data has been restored!', 'success', true);
+    };
+
+    window.openResetModal = function() {
+      document.getElementById('modal-reset').classList.remove('hidden');
+    };
+    window.closeResetModal = function() {
+      document.getElementById('modal-reset').classList.add('hidden');
+    };
+    window.openRestoreDefaultModal = function() {
+      document.getElementById('modal-restore-default').classList.remove('hidden');
+    };
+    window.closeRestoreDefaultModal = function() {
+      document.getElementById('modal-restore-default').classList.add('hidden');
+    };
+
+    // =========================================================
+    // TOAST NOTIFICATION HELPER
+    // =========================================================
+    function showToast(message, type = 'info', allowUndo = false) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-espresso text-white border-stone-700'
+      }[type] || 'bg-espresso text-white border-stone-700';
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-2xl border px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-xs font-semibold transition-all duration-300 ${styles}`;
+      toast.innerHTML = `
+        <span>${escapeHtml(message)}</span>
+        ${allowUndo && undoStack.length > 0 ? `
+          <button type="button" onclick="undoLastAction(); this.parentElement.remove();"
+                  class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white font-bold shrink-0">
+            Undo
+          </button>
+        ` : ''}
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // =========================================================
+    // INITIALIZE APPLICATION
+    // =========================================================
+    function initApp() {
+      try {
+        renderAll();
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
