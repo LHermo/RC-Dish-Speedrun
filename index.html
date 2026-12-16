@@ -512,6 +512,7 @@
                 <th class="py-3 px-3 text-center">Dishes</th>
                 <th class="py-3 px-3 text-right">To Master</th>
                 <th class="py-3 px-3 text-right">Buy Need</th>
+                <th class="py-3 px-3 text-right">Excess</th>
                 <th class="py-3 px-4 text-center">In Stock</th>
                 <th class="py-3 px-4 text-right">Quick Adjust</th>
               </tr>
@@ -851,7 +852,8 @@
           onSale: activeSales.has(ingName),
           dishCount: 0,
           totalNeeded: 0,
-          deficit: 0
+          deficit: 0,
+          excess: 0
         };
       });
 
@@ -957,6 +959,7 @@
 
       Object.values(ingStats).forEach(st => {
         st.deficit = Math.max(0, st.totalNeeded - st.stock);
+        st.excess = Math.max(0, st.stock - st.totalNeeded);
       });
 
       const rankedSaleDishes = enrichedDishes
@@ -1539,16 +1542,7 @@
                 <span class="px-2 text-xs font-bold text-espresso tabular-nums">Lv ${dish.lv}</span>
                 <button type="button" onclick="setDishLevelExact(${dish.id}, ${dish.lv + 1})" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-xs text-espresso">+</button>
               </div>
-              ${!dish.isMastered ? `
-                <button type="button" onclick="upgradeDish(${dish.id}, 1)"
-                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                          dish.canUpgradeNow > 0
-                            ? 'bg-sage hover:bg-emeraldDeep text-white shadow-2xs'
-                            : 'bg-sand hover:bg-stone-200 text-mocha'
-                        }">
-                  Upgrade (+1 Lv)
-                </button>
-              ` : `<span class="text-xs font-bold text-emerald-700">✓ Complete</span>`}
+              ${dish.isMastered ? `<span class="text-xs font-bold text-emerald-700">✓ Complete</span>` : `<span class="text-xs font-semibold text-mocha tabular-nums">${dish.levelsLeft} lv${dish.levelsLeft === 1 ? '' : 's'} left</span>`}
             </div>
           </div>
         `;
@@ -1584,7 +1578,7 @@
 
       const tbody = document.getElementById('inventory-table-body');
       if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs font-semibold text-mocha">No ingredients match your current filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs font-semibold text-mocha">No ingredients match your current filter.</td></tr>`;
         return;
       }
 
@@ -1609,6 +1603,9 @@
             <td class="py-3 px-3 text-right font-semibold text-espresso tabular-nums">${st.totalNeeded}</td>
             <td class="py-3 px-3 text-right font-bold tabular-nums ${st.deficit > 0 ? 'text-amber-800' : 'text-emerald-700'}">
               ${st.deficit > 0 ? st.deficit : '0'}
+            </td>
+            <td class="py-3 px-3 text-right font-bold tabular-nums ${st.excess > 0 ? 'text-emerald-700' : 'text-mocha/60'}">
+              ${st.excess > 0 ? `+${st.excess}` : '0'}
             </td>
             <td class="py-3 px-4 text-center">
               <input type="number" min="0" value="${st.stock}"
