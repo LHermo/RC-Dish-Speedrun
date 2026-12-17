@@ -528,54 +528,15 @@
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider text-amberWarm">Market Swap</span>
             <h2 class="font-display text-lg font-bold text-espresso">Trade Ingredients</h2>
-            <p class="text-xs text-mocha">Swap items with friends — automatically deducts what you give and adds what you receive.</p>
+            <p class="text-xs text-mocha">Queue multiple swaps with friends — each row has its own Confirm button to deduct and add stock.</p>
           </div>
-          <span id="trade-preview-badge" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 tabular-nums"></span>
+          <button type="button" onclick="addTradeRow()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition-colors flex items-center gap-1.5 shadow-2xs">
+            <span>+</span>
+            <span>Add Trade Row</span>
+          </button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-1">
-          <!-- You Give -->
-          <div class="md:col-span-5 bg-rose-50/40 border border-rose-200/80 rounded-2xl p-3 space-y-2">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-rose-700">You Give (Deduct)</label>
-            <div class="flex items-center gap-2">
-              <input id="trade-give-qty" type="number" min="1" value="1" oninput="updateTradePreview()"
-                     class="w-16 px-2.5 py-2 rounded-xl bg-white border border-borderWarm text-sm font-bold text-center text-espresso tabular-nums focus:outline-none focus:border-rose-400" />
-              <span class="text-xs font-bold text-mocha">×</span>
-              <select id="trade-give-ing" onchange="updateTradePreview()"
-                      class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm font-semibold text-espresso focus:outline-none focus:border-rose-400"></select>
-            </div>
-            <p id="trade-give-stock" class="text-[11px] font-semibold text-mocha tabular-nums">In stock: 0</p>
-          </div>
-
-          <!-- Swap Arrow -->
-          <div class="md:col-span-1 flex items-center justify-center">
-            <button type="button" onclick="swapTradeSides()" title="Swap Give & Receive"
-                    class="w-10 h-10 rounded-full bg-sand hover:bg-stone-200 border border-borderWarm text-espresso font-bold transition-colors flex items-center justify-center">
-              ⇄
-            </button>
-          </div>
-
-          <!-- You Receive -->
-          <div class="md:col-span-4 bg-emerald-50/40 border border-emerald-200/80 rounded-2xl p-3 space-y-2">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">You Receive (Add)</label>
-            <div class="flex items-center gap-2">
-              <input id="trade-recv-qty" type="number" min="1" value="1" oninput="updateTradePreview()"
-                     class="w-16 px-2.5 py-2 rounded-xl bg-white border border-borderWarm text-sm font-bold text-center text-espresso tabular-nums focus:outline-none focus:border-sage" />
-              <span class="text-xs font-bold text-mocha">×</span>
-              <select id="trade-recv-ing" onchange="updateTradePreview()"
-                      class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm font-semibold text-espresso focus:outline-none focus:border-sage"></select>
-            </div>
-            <p id="trade-recv-stock" class="text-[11px] font-semibold text-mocha tabular-nums">In stock: 0</p>
-          </div>
-
-          <!-- Confirm Trade Button -->
-          <div class="md:col-span-2 flex">
-            <button id="btn-confirm-trade" type="button" onclick="confirmIngredientTrade()"
-                    class="w-full py-3 px-4 rounded-2xl text-xs font-bold bg-sage hover:bg-emeraldDeep disabled:bg-sand disabled:text-mocha/50 disabled:border disabled:border-borderWarm text-white shadow-2xs transition-colors cursor-pointer disabled:cursor-not-allowed">
-              Confirm Trade
-            </button>
-          </div>
-        </div>
+        <div id="trade-rows-container" class="space-y-3 pt-1"></div>
       </div>
 
       <div class="bg-white rounded-3xl border border-borderWarm p-4 sm:p-5 shadow-card space-y-4">
@@ -882,253 +843,20 @@
     });
 
     // =========================================================
-    // WIKI IMAGE FETCHER + FALLBACK SVG ARTWORK
+    // CORE NAVIGATION, METRICS & RENDERING
     // =========================================================
-    let wikiImageCache = {};
-    try {
-      wikiImageCache = JSON.parse(localStorage.getItem(WIKI_IMG_CACHE_KEY) || '{}');
-    } catch (e) {
-      wikiImageCache = {};
-    }
-    const wikiPendingFetches = new Set();
-
-    function saveWikiCache() {
-      try {
-        localStorage.setItem(WIKI_IMG_CACHE_KEY, JSON.stringify(wikiImageCache));
-      } catch (e) {}
-    }
-
-    function buildDishFallbackSvg(dish) {
-      const palette = {
-        Starter: { bg: '#ECFDF5', ring: '#A7F3D0', icon: '🥗' },
-        Main: { bg: '#FFFBEB', ring: '#FDE68A', icon: '🍛' },
-        Dessert: { bg: '#FDF2F8', ring: '#FBCFE8', icon: '🍰' },
-        Drink: { bg: '#EFF6FF', ring: '#BFDBFE', icon: '🍹' }
-      }[dish.cat] || { bg: '#F3EFEA', ring: '#E6E0D6', icon: '🍽️' };
-
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
-        <rect width="80" height="80" rx="18" fill="${palette.bg}"/>
-        <circle cx="40" cy="42" r="26" fill="#FFFFFF" stroke="${palette.ring}" stroke-width="3"/>
-        <text x="40" y="49" font-size="26" text-anchor="middle">${palette.icon}</text>
-      </svg>`;
-      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-    }
-
-    async function fetchWikiDishImage(dish) {
-      if (dish.customImg || wikiImageCache[dish.name] || wikiPendingFetches.has(dish.name)) return;
-      wikiPendingFetches.add(dish.name);
-      const wikiTitle = WIKI_TITLE_OVERRIDES[dish.name] || dish.name;
-      try {
-        const url = `https://restaurantcity.fandom.com/api.php?action=query&titles=${encodeURIComponent(wikiTitle)}&prop=pageimages&format=json&pithumbsize=160&origin=*`;
-        const resp = await fetch(url);
-        const data = await resp.json();
-        const pages = data?.query?.pages;
-        if (pages) {
-          const firstPage = Object.values(pages)[0];
-          const src = firstPage?.thumbnail?.source;
-          if (src) {
-            wikiImageCache[dish.name] = src;
-            saveWikiCache();
-            document.querySelectorAll(`img[data-dish-img="${CSS.escape(dish.name)}"]`).forEach(img => {
-              img.src = src;
-            });
-          } else {
-            wikiImageCache[dish.name] = 'NONE';
-            saveWikiCache();
-          }
-        }
-      } catch (e) {
-        // Silently fall back to SVG artwork
-      } finally {
-        wikiPendingFetches.delete(dish.name);
-      }
-    }
-
-    function getDishImageSrc(dish) {
-      if (dish.customImg) return dish.customImg;
-      const cached = wikiImageCache[dish.name];
-      if (cached && cached !== 'NONE') return cached;
-      if (!cached) {
-        fetchWikiDishImage(dish);
-      }
-      return buildDishFallbackSvg(dish);
-    }
-
-    // =========================================================
-    // CORE METRICS & PRIORITY RANKING ENGINE
-    // =========================================================
-    function computeDerivedMetrics() {
-      const activeSales = new Set(state.saleSlots.filter(Boolean));
-      const totalDishes = state.dishes.length;
-      let masteredDishes = 0;
-      let totalLevelsEarned = 0;
-      let totalLevelsPossible = totalDishes * 10;
-
-      const catStats = {
-        Starter: { total: 0, mastered: 0, levelsEarned: 0, levelsMax: 0 },
-        Main: { total: 0, mastered: 0, levelsEarned: 0, levelsMax: 0 },
-        Dessert: { total: 0, mastered: 0, levelsEarned: 0, levelsMax: 0 },
-        Drink: { total: 0, mastered: 0, levelsEarned: 0, levelsMax: 0 }
-      };
-
-      const ingStats = {};
-      Object.keys(state.ingredients).forEach(ingName => {
-        ingStats[ingName] = {
-          name: ingName,
-          stock: Number(state.ingredients[ingName]) || 0,
-          onSale: activeSales.has(ingName),
-          dishCount: 0,
-          totalNeeded: 0,
-          deficit: 0,
-          excess: 0
-        };
-      });
-
-      const enrichedDishes = state.dishes.map(dish => {
-        const lv = Math.max(0, Math.min(10, Number(dish.lv) || 0));
-        const levelsLeft = 10 - lv;
-        const isMastered = lv >= 10;
-        if (isMastered) masteredDishes++;
-        totalLevelsEarned += lv;
-
-        if (catStats[dish.cat]) {
-          catStats[dish.cat].total++;
-          if (isMastered) catStats[dish.cat].mastered++;
-          catStats[dish.cat].levelsEarned += lv;
-          catStats[dish.cat].levelsMax += 10;
-        }
-
-        const ingEntries = Object.entries(dish.ing || {});
-        let matchedSaleIngs = [];
-        let canUpgradeNow = isMastered ? 0 : Infinity;
-        let unitsPerLevel = 0;
-        let totalUnitsToMaster = 0;
-        let unitsReadyForMastery = 0;
-        let unitsHaveForNextLv = 0;
-
-        ingEntries.forEach(([ingName, qtyPerLv]) => {
-          const q = Number(qtyPerLv) || 0;
-          const stock = Number(state.ingredients[ingName]) || 0;
-          unitsPerLevel += q;
-
-          if (!ingStats[ingName]) {
-            ingStats[ingName] = {
-              name: ingName,
-              stock,
-              onSale: activeSales.has(ingName),
-              dishCount: 0,
-              totalNeeded: 0,
-              deficit: 0
-            };
-          }
-          ingStats[ingName].dishCount++;
-
-          if (activeSales.has(ingName)) {
-            matchedSaleIngs.push(ingName);
-          }
-
-          if (!isMastered && q > 0) {
-            const possibleLvs = Math.floor(stock / q);
-            canUpgradeNow = Math.min(canUpgradeNow, possibleLvs);
-
-            const neededForFull = q * levelsLeft;
-            totalUnitsToMaster += neededForFull;
-            unitsReadyForMastery += Math.min(stock, neededForFull);
-            unitsHaveForNextLv += Math.min(stock, q);
-
-            ingStats[ingName].totalNeeded += neededForFull;
-          }
-        });
-
-        if (canUpgradeNow === Infinity) canUpgradeNow = 0;
-        const cappedUpgradable = Math.min(canUpgradeNow, levelsLeft);
-        const nextLvReadyPct = isMastered
-          ? 100
-          : (unitsPerLevel > 0 ? Math.round((unitsHaveForNextLv / unitsPerLevel) * 100) : 0);
-        const masteryReadyPct = isMastered
-          ? 100
-          : (totalUnitsToMaster > 0 ? Math.round((unitsReadyForMastery / totalUnitsToMaster) * 100) : 0);
-
-        const saleMatchCount = matchedSaleIngs.length;
-        const isSaleEligible = !isMastered && saleMatchCount > 0;
-
-        // Priority Score:
-        // 1. Sale Ingredients Matched (2 or 3 matches before 1 match)
-        // 2. Closest chance to level up next (Next Lv Ready % & Can Upgrade Now)
-        // 3. Most ingredient units needed per level (heavier recipes prioritized)
-        // 4. Overall Mastery Ready % & Fewest Levels Left
-        const saleScore = isSaleEligible
-          ? (saleMatchCount * 10000000)
-            + (nextLvReadyPct * 10000)
-            + (cappedUpgradable * 1000)
-            + (unitsPerLevel * 100)
-            + (masteryReadyPct * 10)
-            + (10 - levelsLeft)
-          : 0;
-
-        return {
-          ...dish,
-          lv,
-          levelsLeft,
-          isMastered,
-          matchedSaleIngs,
-          saleMatchCount,
-          isSaleEligible,
-          canUpgradeNow: cappedUpgradable,
-          rawCanUpgrade: canUpgradeNow,
-          unitsPerLevel,
-          nextLvReadyPct,
-          masteryReadyPct,
-          saleScore,
-          saleRank: null
-        };
-      });
-
-      Object.values(ingStats).forEach(st => {
-        st.deficit = Math.max(0, st.totalNeeded - st.stock);
-        st.excess = Math.max(0, st.stock - st.totalNeeded);
-      });
-
-      const rankedSaleDishes = enrichedDishes
-        .filter(d => d.isSaleEligible)
-        .sort((a, b) => b.saleScore - a.saleScore || a.id - b.id);
-
-      rankedSaleDishes.forEach((d, idx) => {
-        d.saleRank = idx + 1;
-      });
-
-      const completionPct = totalLevelsPossible > 0
-        ? ((totalLevelsEarned / totalLevelsPossible) * 100).toFixed(1)
-        : '0.0';
-
-      return {
-        totalDishes,
-        masteredDishes,
-        levelsLeftTotal: totalLevelsPossible - totalLevelsEarned,
-        completionPct,
-        catStats,
-        ingStats,
-        dishes: enrichedDishes,
-        rankedSaleDishes
-      };
-    }
-
-    // =========================================================
-    // NAVIGATION & FILTER CONTROLLERS
-    // =========================================================
-    window.switchTab = function(tabName) {
-      activeTab = tabName;
+    window.switchTab = function(tab) {
+      activeTab = tab;
       ['planner', 'menu', 'inventory'].forEach(t => {
         const view = document.getElementById(`view-${t}`);
         const btn = document.getElementById(`tab-${t}`);
-        if (t === tabName) {
-          view.classList.remove('hidden');
-          btn.classList.add('bg-sage', 'text-white', 'shadow-2xs');
-          btn.classList.remove('text-mocha', 'hover:text-espresso');
-        } else {
-          view.classList.add('hidden');
-          btn.classList.remove('bg-sage', 'text-white', 'shadow-2xs');
-          btn.classList.add('text-mocha', 'hover:text-espresso');
+        if (view) view.classList.toggle('hidden', t !== tab);
+        if (btn) {
+          if (t === tab) {
+            btn.className = 'tab-btn flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-sage text-white shadow-2xs flex items-center justify-center gap-1.5';
+          } else {
+            btn.className = 'tab-btn flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-mocha hover:text-espresso flex items-center justify-center gap-1.5';
+          }
         }
       });
       renderAll();
@@ -1136,53 +864,30 @@
 
     window.setMenuCategory = function(cat) {
       activeMenuCategory = cat;
-      document.querySelectorAll('.cat-pill').forEach(pill => {
-        if (pill.dataset.cat === cat) {
-          pill.classList.add('bg-sage', 'text-white');
-          pill.classList.remove('bg-sand', 'text-mocha');
-        } else {
-          pill.classList.remove('bg-sage', 'text-white');
-          pill.classList.add('bg-sand', 'text-mocha');
-        }
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const active = btn.getAttribute('data-cat') === cat;
+        btn.className = active
+          ? 'cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage text-white'
+          : 'cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso';
       });
       renderMenu(computeDerivedMetrics());
     };
 
-    window.jumpToMenuCategory = function(cat) {
-      switchTab('menu');
-      setMenuCategory(cat);
-    };
-
     window.setInvFilter = function(filter) {
       activeInvFilter = filter;
-      document.querySelectorAll('.inv-filter-pill').forEach(pill => {
-        if (pill.dataset.inv === filter) {
-          pill.classList.add('bg-sage', 'text-white');
-          pill.classList.remove('bg-sand', 'text-mocha');
-        } else {
-          pill.classList.remove('bg-sage', 'text-white');
-          pill.classList.add('bg-sand', 'text-mocha');
-        }
+      document.querySelectorAll('.inv-filter-pill').forEach(btn => {
+        const active = btn.getAttribute('data-inv') === filter;
+        btn.className = active
+          ? 'inv-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage text-white'
+          : 'inv-filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-sand text-mocha hover:text-espresso';
       });
       renderInventory(computeDerivedMetrics());
     };
 
-    // =========================================================
-    // CUSTOM SEARCHABLE SALE INGREDIENT DROPDOWNS
-    // =========================================================
-    window.toggleSaleDropdown = function(slotIdx, event) {
-      if (event) event.stopPropagation();
-      if (openSaleDropdownIdx === slotIdx) {
-        closeSaleDropdown();
-      } else {
-        openSaleDropdownIdx = slotIdx;
-        saleDropdownQuery = '';
-        renderPlanner(computeDerivedMetrics());
-        setTimeout(() => {
-          const inp = document.getElementById(`sale-dropdown-search-${slotIdx}`);
-          if (inp) inp.focus();
-        }, 10);
-      }
+    window.openSaleDropdown = function(idx) {
+      openSaleDropdownIdx = openSaleDropdownIdx === idx ? null : idx;
+      saleDropdownQuery = '';
+      renderPlanner(computeDerivedMetrics());
     };
 
     window.closeSaleDropdown = function() {
@@ -1191,60 +896,23 @@
       renderPlanner(computeDerivedMetrics());
     };
 
-    window.filterSaleDropdown = function(slotIdx, query) {
-      saleDropdownQuery = query;
-      const listEl = document.getElementById(`sale-dropdown-list-${slotIdx}`);
-      if (!listEl) return;
-      listEl.innerHTML = buildSaleDropdownOptionsHtml(slotIdx, query);
+    window.updateSaleDropdownQuery = function(val) {
+      saleDropdownQuery = val;
+      renderPlanner(computeDerivedMetrics());
     };
 
-    function buildSaleDropdownOptionsHtml(slotIdx, query) {
-      const currentVal = state.saleSlots[slotIdx] || '';
-      const otherSelected = new Set(state.saleSlots.filter((v, i) => i !== slotIdx && v));
-      const q = (query || '').trim().toLowerCase();
-      const sortedNames = Object.keys(state.ingredients)
-        .sort((a, b) => a.localeCompare(b))
-        .filter(name => !q || name.toLowerCase().includes(q));
-
-      let html = `
-        <button type="button" onclick="selectSaleSlot(${slotIdx}, '')"
-                class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${!currentVal ? 'bg-amber-100/80 text-amber-950' : 'text-mocha hover:bg-sand hover:text-espresso'}">
-          <span>— None / Empty Slot —</span>
-          ${!currentVal ? '<span class="text-amber-700 font-bold">✓</span>' : ''}
-        </button>
-      `;
-
-      if (sortedNames.length === 0) {
-        html += `<div class="px-3 py-4 text-center text-xs text-mocha">No ingredients matching "${escapeHtml(query)}"</div>`;
-        return html;
-      }
-
-      sortedNames.forEach(name => {
-        const isSelected = name === currentVal;
-        const inOtherSlot = otherSelected.has(name);
-        html += `
-          <button type="button" onclick="selectSaleSlot(${slotIdx}, '${escapeAttr(name)}')"
-                  class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${isSelected ? 'bg-amber-100 text-amber-950 font-bold' : 'text-espresso hover:bg-sand'}">
-            <span class="flex items-center gap-2 truncate">
-              <span class="text-base leading-none">${getIngIcon(name)}</span>
-              <span class="truncate">${escapeHtml(name)}</span>
-            </span>
-            <span class="shrink-0 ml-2 flex items-center gap-1.5">
-              ${inOtherSlot ? '<span class="px-1.5 py-0.5 rounded-md bg-stone-200 text-mocha text-[10px]">Active</span>' : ''}
-              ${isSelected ? '<span class="text-amber-700 font-bold">✓</span>' : ''}
-            </span>
-          </button>
-        `;
-      });
-
-      return html;
-    }
-
-    window.selectSaleSlot = function(slotIdx, ingName) {
-      pushUndoSnapshot(`Changed Sale Slot #${slotIdx + 1}`);
-      state.saleSlots[slotIdx] = ingName;
+    window.selectSaleSlot = function(idx, ingName) {
+      pushUndoSnapshot(`Set sale slot #${idx + 1} to ${ingName}`);
+      state.saleSlots[idx] = ingName;
       openSaleDropdownIdx = null;
       saleDropdownQuery = '';
+      saveState();
+      renderAll();
+    };
+
+    window.clearSaleSlot = function(idx) {
+      pushUndoSnapshot(`Cleared sale slot #${idx + 1}`);
+      state.saleSlots[idx] = '';
       saveState();
       renderAll();
     };
@@ -1252,424 +920,423 @@
     window.clearSaleSlots = function() {
       pushUndoSnapshot('Cleared all 3 sale slots');
       state.saleSlots = ['', '', ''];
-      openSaleDropdownIdx = null;
       saveState();
       renderAll();
     };
 
-    // =========================================================
-    // STOCK ADJUSTMENT & DISH LEVEL UP ACTIONS
-    // =========================================================
-    window.adjustStock = function(ingName, delta) {
-      const prev = Number(state.ingredients[ingName]) || 0;
-      const next = Math.max(0, prev + delta);
-      if (prev === next) return;
-      pushUndoSnapshot(`${delta > 0 ? '+' : ''}${delta} ${ingName}`);
+    window.adjustDishLevel = function(dishId, delta, deductStock = false) {
+      const dish = state.dishes.find(d => d.id === dishId);
+      if (!dish) return;
+      const targetLv = Math.max(0, Math.min(10, dish.lv + delta));
+      const actualDelta = targetLv - dish.lv;
+      if (actualDelta === 0) return;
+
+      if (deductStock && actualDelta > 0) {
+        const ings = Object.entries(dish.ing || {});
+        for (const [ingName, qty] of ings) {
+          const need = qty * actualDelta;
+          const have = Number(state.ingredients[ingName]) || 0;
+          if (have < need) {
+            showToast(`Not enough ${ingName} (have ${have}, need ${need}).`, 'error', false);
+            return;
+          }
+        }
+        pushUndoSnapshot(`Upgraded ${dish.name} +${actualDelta} Lv`);
+        for (const [ingName, qty] of ings) {
+          state.ingredients[ingName] = Math.max(0, (Number(state.ingredients[ingName]) || 0) - qty * actualDelta);
+        }
+      } else {
+        pushUndoSnapshot(`Set ${dish.name} to Lv ${targetLv}`);
+      }
+
+      dish.lv = targetLv;
+      saveState();
+      renderAll();
+      if (deductStock && actualDelta > 0) {
+        showToast(`${dish.name} upgraded to Lv ${dish.lv}!`, 'success', true);
+      }
+    };
+
+    window.adjustIngredientStock = function(ingName, delta) {
+      const current = Number(state.ingredients[ingName]) || 0;
+      const next = Math.max(0, current + delta);
+      if (next === current) return;
+      pushUndoSnapshot(`Adjusted ${ingName} stock (${delta > 0 ? '+' : ''}${delta})`);
       state.ingredients[ingName] = next;
       saveState();
       renderAll();
     };
 
-    window.setStockExact = function(ingName, val) {
-      const prev = Number(state.ingredients[ingName]) || 0;
-      const next = Math.max(0, parseInt(val, 10) || 0);
-      if (prev === next) return;
+    window.setIngredientStock = function(ingName, value) {
+      const next = Math.max(0, parseInt(value, 10) || 0);
+      const current = Number(state.ingredients[ingName]) || 0;
+      if (next === current) return;
       pushUndoSnapshot(`Set ${ingName} stock to ${next}`);
       state.ingredients[ingName] = next;
       saveState();
       renderAll();
     };
 
-    window.buyNeededForIngredient = function(ingName) {
-      const metrics = computeDerivedMetrics();
-      const st = metrics.ingStats[ingName];
-      if (!st || st.deficit <= 0) return;
-      pushUndoSnapshot(`Bought +${st.deficit} ${ingName}`);
-      state.ingredients[ingName] = st.stock + st.deficit;
-      saveState();
-      renderAll();
-      showToast(`Added +${st.deficit} ${ingName} to pantry!`, 'success', true);
-    };
+    function computeDerivedMetrics() {
+      const activeSales = new Set((state.saleSlots || []).filter(Boolean));
+      const ingStats = {};
+      Object.keys(state.ingredients).forEach(name => {
+        ingStats[name] = {
+          name,
+          stock: Number(state.ingredients[name]) || 0,
+          totalNeeded: 0,
+          deficit: 0,
+          excess: 0,
+          dishCount: 0,
+          onSale: activeSales.has(name)
+        };
+      });
 
-    window.upgradeDish = function(dishId, levelsToAdd = 1) {
-      const dish = state.dishes.find(d => d.id === dishId);
-      if (!dish || dish.lv >= 10) return;
+      const catSummary = {
+        Starter: { total: 0, mastered: 0, levelsLeft: 0 },
+        Main: { total: 0, mastered: 0, levelsLeft: 0 },
+        Dessert: { total: 0, mastered: 0, levelsLeft: 0 },
+        Drink: { total: 0, mastered: 0, levelsLeft: 0 }
+      };
 
-      const actualAdd = Math.min(levelsToAdd, 10 - dish.lv);
-      const autoDeduct = document.getElementById('auto-deduct-toggle')?.checked ?? true;
+      const enrichedDishes = state.dishes.map(dish => {
+        const lv = Math.max(0, Math.min(10, Number(dish.lv) || 0));
+        const levelsLeft = 10 - lv;
+        const isMastered = lv >= 10;
+        const ings = Object.entries(dish.ing || {});
 
-      if (autoDeduct) {
-        for (const [ingName, qty] of Object.entries(dish.ing || {})) {
-          const needed = qty * actualAdd;
-          const have = Number(state.ingredients[ingName]) || 0;
-          if (have < needed) {
-            showToast(`Not enough ${ingName} (need ${needed}, have ${have})`, 'error', false);
-            return;
+        if (catSummary[dish.cat]) {
+          catSummary[dish.cat].total += 1;
+          if (isMastered) catSummary[dish.cat].mastered += 1;
+          catSummary[dish.cat].levelsLeft += levelsLeft;
+        }
+
+        let saleMatchCount = 0;
+        let unitsPerLevel = 0;
+        let canUpgradeCount = isMastered ? 0 : (ings.length > 0 ? Infinity : 0);
+        let nextLvUnitsHave = 0;
+        let masteryUnitsNeed = 0;
+        let masteryUnitsHave = 0;
+
+        ings.forEach(([ingName, qty]) => {
+          if (!ingStats[ingName]) {
+            ingStats[ingName] = {
+              name: ingName,
+              stock: Number(state.ingredients[ingName]) || 0,
+              totalNeeded: 0,
+              deficit: 0,
+              excess: 0,
+              dishCount: 0,
+              onSale: activeSales.has(ingName)
+            };
           }
-        }
-      }
+          const st = ingStats[ingName];
+          const stock = st.stock;
+          unitsPerLevel += qty;
+          nextLvUnitsHave += Math.min(stock, qty);
+          if (activeSales.has(ingName)) saleMatchCount++;
+          if (!isMastered) {
+            const needTotal = qty * levelsLeft;
+            st.totalNeeded += needTotal;
+            st.dishCount += 1;
+            masteryUnitsNeed += needTotal;
+            masteryUnitsHave += Math.min(stock, needTotal);
+            canUpgradeCount = Math.min(canUpgradeCount, Math.floor(stock / qty));
+          }
+        });
 
-      pushUndoSnapshot(`Leveled up ${dish.name} (+${actualAdd})`);
+        if (canUpgradeCount === Infinity) canUpgradeCount = 0;
+        const nextLvReadyPct = unitsPerLevel > 0 ? Math.round((nextLvUnitsHave / unitsPerLevel) * 100) : (isMastered ? 100 : 0);
+        const readyPct = masteryUnitsNeed > 0 ? Math.round((masteryUnitsHave / masteryUnitsNeed) * 100) : (isMastered ? 100 : 0);
 
-      if (autoDeduct) {
-        for (const [ingName, qty] of Object.entries(dish.ing || {})) {
-          state.ingredients[ingName] = Math.max(0, (Number(state.ingredients[ingName]) || 0) - (qty * actualAdd));
-        }
-      }
+        return {
+          ...dish,
+          lv,
+          levelsLeft,
+          isMastered,
+          saleMatchCount,
+          unitsPerLevel,
+          canUpgradeCount,
+          nextLvReadyPct,
+          readyPct
+        };
+      });
 
-      dish.lv += actualAdd;
-      saveState();
-      renderAll();
+      Object.values(ingStats).forEach(st => {
+        st.deficit = Math.max(0, st.totalNeeded - st.stock);
+        st.excess = Math.max(0, st.stock - st.totalNeeded);
+      });
 
-      const statusMsg = dish.lv >= 10
-        ? `🎉 MASTERED ${dish.name} (Level 10)!`
-        : `⬆️ ${dish.name} upgraded to Level ${dish.lv}!`;
-      showToast(statusMsg, 'success', true);
-    };
+      const totalDishes = enrichedDishes.length;
+      const masteredDishes = enrichedDishes.filter(d => d.isMastered).length;
+      const totalLevelsLeft = enrichedDishes.reduce((s, d) => s + d.levelsLeft, 0);
+      const completionPct = totalDishes > 0 ? ((totalDishes * 10 - totalLevelsLeft) / (totalDishes * 10)) * 100 : 0;
+      const saleEligible = enrichedDishes.filter(d => !d.isMastered && d.saleMatchCount > 0).length;
 
-    window.setDishLevelExact = function(dishId, newLv) {
-      const dish = state.dishes.find(d => d.id === dishId);
-      if (!dish) return;
-      const clamped = Math.max(0, Math.min(10, parseInt(newLv, 10) || 0));
-      if (dish.lv === clamped) return;
-      pushUndoSnapshot(`Set ${dish.name} to Lv ${clamped}`);
-      dish.lv = clamped;
-      saveState();
-      renderAll();
-    };
+      return {
+        enrichedDishes,
+        ingStats,
+        catSummary,
+        activeSales,
+        totalDishes,
+        masteredDishes,
+        totalLevelsLeft,
+        completionPct,
+        saleEligible
+      };
+    }
 
-    // =========================================================
-    // RENDERERS (PLANNER, MENU, INVENTORY)
-    // =========================================================
     function renderAll() {
       const metrics = computeDerivedMetrics();
-      document.getElementById('badge-menu-count').textContent = metrics.totalDishes;
-      document.getElementById('badge-ing-count').textContent = Object.keys(state.ingredients).length;
-      updateUndoButtonUI();
+      const menuBadge = document.getElementById('badge-menu-count');
+      const ingBadge = document.getElementById('badge-ing-count');
+      if (menuBadge) menuBadge.textContent = metrics.totalDishes;
+      if (ingBadge) ingBadge.textContent = Object.keys(state.ingredients).length;
 
-      if (activeTab === 'planner') renderPlanner(metrics);
-      if (activeTab === 'menu') renderMenu(metrics);
-      if (activeTab === 'inventory') renderInventory(metrics);
+      updateUndoButtonUI();
+      renderPlanner(metrics);
+      renderMenu(metrics);
+      renderInventory(metrics);
+      populateTradeDropdowns();
     }
 
     function renderPlanner(metrics) {
-      document.getElementById('kpi-completion-pct').textContent = `${metrics.completionPct}%`;
-      document.getElementById('kpi-master-bar').style.width = `${metrics.completionPct}%`;
-      document.getElementById('kpi-total-dishes').textContent = metrics.totalDishes;
-      document.getElementById('kpi-mastered-dishes').textContent = metrics.masteredDishes;
-      document.getElementById('kpi-levels-left').textContent = metrics.levelsLeftTotal;
-      document.getElementById('kpi-sale-eligible').textContent = metrics.rankedSaleDishes.length;
+      const pctEl = document.getElementById('kpi-completion-pct');
+      const barEl = document.getElementById('kpi-master-bar');
+      const totalEl = document.getElementById('kpi-total-dishes');
+      const mastEl = document.getElementById('kpi-mastered-dishes');
+      const leftEl = document.getElementById('kpi-levels-left');
+      const saleEl = document.getElementById('kpi-sale-eligible');
 
-      // Category Breakdown
-      const catIcons = { Starter: '🥗', Main: '🍛', Dessert: '🍰', Drink: '🍹' };
-      const catContainer = document.getElementById('category-breakdown-list');
-      catContainer.innerHTML = Object.entries(metrics.catStats).map(([cat, st]) => {
-        const pct = st.levelsMax > 0 ? Math.round((st.levelsEarned / st.levelsMax) * 100) : 0;
-        return `
-          <button type="button" onclick="jumpToMenuCategory('${cat}')"
-                  class="w-full text-left p-2 rounded-2xl hover:bg-sand transition-colors flex items-center justify-between gap-3 group">
-            <div class="flex items-center gap-2 min-w-[105px]">
-              <span class="text-base">${catIcons[cat] || '🍽️'}</span>
-              <span class="text-xs font-bold text-espresso group-hover:text-sage">${cat}</span>
-            </div>
-            <div class="flex-1 h-2 bg-sand group-hover:bg-white rounded-full overflow-hidden border border-borderWarm">
-              <div class="h-full bg-sage rounded-full" style="width: ${pct}%"></div>
-            </div>
-            <div class="text-right text-[11px] font-bold text-mocha tabular-nums min-w-[78px]">
-              ${st.mastered}/${st.total} <span class="text-sage">(${pct}%)</span>
-            </div>
-          </button>
-        `;
-      }).join('');
+      if (pctEl) pctEl.textContent = `${metrics.completionPct.toFixed(1)}%`;
+      if (barEl) barEl.style.width = `${metrics.completionPct.toFixed(1)}%`;
+      if (totalEl) totalEl.textContent = metrics.totalDishes;
+      if (mastEl) mastEl.textContent = metrics.masteredDishes;
+      if (leftEl) leftEl.textContent = metrics.totalLevelsLeft;
+      if (saleEl) saleEl.textContent = metrics.saleEligible;
 
-      // Today's 3 Random Sale Slots
-      const slotsGrid = document.getElementById('sale-slots-grid');
-      slotsGrid.innerHTML = [0, 1, 2].map(idx => {
-        const selectedIng = state.saleSlots[idx] || '';
-        const st = selectedIng ? metrics.ingStats[selectedIng] : null;
-        const isDropdownOpen = openSaleDropdownIdx === idx;
+      // Course breakdown
+      const catEl = document.getElementById('category-breakdown-list');
+      if (catEl) {
+        const catIcons = { Starter: '🥗', Main: '🍛', Dessert: '🍰', Drink: '🍹' };
+        catEl.innerHTML = Object.entries(metrics.catSummary).map(([cat, info]) => {
+          const pct = info.total > 0 ? Math.round((info.mastered / info.total) * 100) : 0;
+          return `
+            <button type="button" onclick="switchTab('menu'); setMenuCategory('${cat}')"
+                    class="w-full text-left p-2.5 rounded-2xl bg-sand/50 hover:bg-sand border border-borderWarm transition-colors flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-base">${catIcons[cat] || '🍽️'}</span>
+                <span class="text-xs font-bold text-espresso">${cat}</span>
+              </div>
+              <div class="flex items-center gap-2 flex-1 max-w-[160px]">
+                <div class="flex-1 h-2 bg-white rounded-full overflow-hidden border border-borderWarm">
+                  <div class="h-full bg-sage rounded-full" style="width:${pct}%"></div>
+                </div>
+                <span class="text-[11px] font-bold text-mocha tabular-nums w-12 text-right">${info.mastered}/${info.total}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
 
-        return `
-          <div class="sale-dropdown-wrapper relative rounded-2xl border ${selectedIng ? 'border-amber-300 bg-amber-50/35' : 'border-borderWarm bg-sand/40'} p-4 flex flex-col justify-between gap-3">
-            <div class="space-y-2">
+      // 3 Sale slots
+      const slotsEl = document.getElementById('sale-slots-grid');
+      if (slotsEl) {
+        const allIngs = Object.keys(state.ingredients).sort((a, b) => a.localeCompare(b));
+        slotsEl.innerHTML = [0, 1, 2].map(idx => {
+          const selected = state.saleSlots[idx] || '';
+          const st = selected ? metrics.ingStats[selected] : null;
+          const isOpen = openSaleDropdownIdx === idx;
+          const filtered = isOpen
+            ? allIngs.filter(n => n.toLowerCase().includes(saleDropdownQuery.toLowerCase()))
+            : [];
+          return `
+            <div class="sale-dropdown-wrapper relative rounded-2xl border ${selected ? 'border-amber-300 bg-amber-50/40' : 'border-borderWarm bg-sand/40'} p-3.5 space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider ${selectedIng ? 'text-amber-800' : 'text-mocha'}">Sale Slot #${idx + 1}</span>
-                ${selectedIng ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-950">50% OFF</span>` : ''}
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amberWarm">Sale Slot ${idx + 1}</span>
+                ${selected ? `<button type="button" onclick="clearSaleSlot(${idx})" class="text-[11px] font-bold text-mocha hover:text-rose-700">Clear</button>` : ''}
               </div>
-
-              <!-- Custom Searchable Ingredient Trigger -->
-              <div class="relative">
-                <button type="button" onclick="toggleSaleDropdown(${idx}, event)"
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-white border ${isDropdownOpen ? 'border-amber-500 ring-2 ring-amber-200' : 'border-borderWarm hover:border-amber-400'} text-left flex items-center justify-between gap-2 shadow-2xs transition-all">
-                  <span class="flex items-center gap-2 truncate">
-                    <span class="text-lg leading-none">${selectedIng ? getIngIcon(selectedIng) : '🏷️'}</span>
-                    <span class="text-sm font-bold ${selectedIng ? 'text-espresso' : 'text-mocha'} truncate">
-                      ${selectedIng ? escapeHtml(selectedIng) : 'Select sale ingredient...'}
-                    </span>
-                  </span>
-                  <span class="text-xs text-mocha shrink-0 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}">▼</span>
-                </button>
-
-                ${isDropdownOpen ? `
-                  <div onclick="event.stopPropagation()" class="absolute left-0 right-0 mt-1.5 z-40 bg-white rounded-2xl border border-borderWarm shadow-dropdown p-2 space-y-1.5">
-                    <input id="sale-dropdown-search-${idx}" type="text" value="${escapeHtml(saleDropdownQuery)}"
-                           oninput="filterSaleDropdown(${idx}, this.value)"
-                           placeholder="Type ingredient name..."
-                           class="w-full px-3 py-1.5 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso placeholder:text-mocha focus:outline-none focus:border-amber-500" />
-                    <div id="sale-dropdown-list-${idx}" class="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
-                      ${buildSaleDropdownOptionsHtml(idx, saleDropdownQuery)}
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-            </div>
-
-            ${st ? `
-              <div class="space-y-2.5 pt-1">
-                <div class="grid grid-cols-3 gap-1.5 text-center">
-                  <div class="bg-white rounded-xl p-2 border border-borderWarm">
-                    <span class="block text-[10px] font-bold uppercase text-mocha">In Stock</span>
-                    <span class="font-display text-base font-bold text-espresso tabular-nums">${st.stock}</span>
-                  </div>
-                  <div class="bg-white rounded-xl p-2 border border-borderWarm">
-                    <span class="block text-[10px] font-bold uppercase text-mocha">To Master</span>
-                    <span class="font-display text-base font-bold text-espresso tabular-nums">${st.totalNeeded}</span>
-                  </div>
-                  <div class="bg-white rounded-xl p-2 border ${st.deficit > 0 ? 'border-amber-300 bg-amber-50/60' : 'border-emerald-200 bg-emerald-50/60'}">
-                    <span class="block text-[10px] font-bold uppercase ${st.deficit > 0 ? 'text-amber-800' : 'text-emerald-700'}">Buy Target</span>
-                    <span class="font-display text-base font-bold ${st.deficit > 0 ? 'text-amber-900' : 'text-emerald-800'} tabular-nums">${st.deficit > 0 ? st.deficit : '✓ 0'}</span>
+              <button type="button" onclick="openSaleDropdown(${idx})"
+                      class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-borderWarm hover:border-amber-400 text-left text-sm font-bold text-espresso transition-colors">
+                <span class="truncate">${selected ? `${getIngIcon(selected)} ${escapeHtml(selected)}` : 'Select ingredient...'}</span>
+                <span class="text-xs text-mocha">▾</span>
+              </button>
+              ${st ? `
+                <div class="flex items-center justify-between text-[11px] font-semibold text-mocha tabular-nums">
+                  <span>In stock: <strong class="text-espresso">${st.stock}</strong></span>
+                  <span>Need: <strong class="${st.deficit > 0 ? 'text-rose-700' : 'text-emerald-700'}">${st.deficit > 0 ? `Buy ${st.deficit}` : 'Covered ✓'}</strong></span>
+                </div>
+              ` : `<p class="text-[11px] text-mocha">Tap to pick today's sale item.</p>`}
+              ${isOpen ? `
+                <div class="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white rounded-2xl border border-borderWarm shadow-dropdown p-2 space-y-1.5">
+                  <input type="text" autofocus value="${escapeHtml(saleDropdownQuery)}"
+                         oninput="updateSaleDropdownQuery(this.value)"
+                         placeholder="Search ingredient..."
+                         class="w-full px-3 py-1.5 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso focus:outline-none focus:border-sage" />
+                  <div class="max-h-48 overflow-y-auto divide-y divide-borderWarm/50">
+                    ${filtered.map(n => `
+                      <button type="button" onclick="selectSaleSlot(${idx}, '${escapeAttr(n)}')"
+                              class="w-full text-left px-2.5 py-2 text-xs font-semibold hover:bg-amber-50 flex items-center justify-between rounded-lg">
+                        <span>${getIngIcon(n)} ${escapeHtml(n)}</span>
+                        <span class="text-mocha tabular-nums">${state.ingredients[n] ?? 0}</span>
+                      </button>
+                    `).join('')}
                   </div>
                 </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
 
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onclick="adjustStock('${escapeAttr(selectedIng)}', 1)" class="flex-1 py-1.5 rounded-xl bg-white hover:bg-sand border border-borderWarm text-xs font-bold text-espresso transition-colors">+1</button>
-                  <button type="button" onclick="adjustStock('${escapeAttr(selectedIng)}', 5)" class="flex-1 py-1.5 rounded-xl bg-white hover:bg-sand border border-borderWarm text-xs font-bold text-espresso transition-colors">+5</button>
-                  <button type="button" onclick="adjustStock('${escapeAttr(selectedIng)}', 10)" class="flex-1 py-1.5 rounded-xl bg-white hover:bg-sand border border-borderWarm text-xs font-bold text-espresso transition-colors">+10</button>
-                  ${st.deficit > 0 ? `
-                    <button type="button" onclick="buyNeededForIngredient('${escapeAttr(selectedIng)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-2xs transition-colors">
-                      Buy +${st.deficit}
+      // Ranked dishes matching today's sale
+      const rankedEl = document.getElementById('ranked-sale-dishes-container');
+      if (rankedEl) {
+        const showAll = document.getElementById('toggle-show-all-sale')?.checked;
+        const autoDeduct = document.getElementById('auto-deduct-toggle')?.checked ?? true;
+        let candidates = metrics.enrichedDishes.filter(d => !d.isMastered && d.saleMatchCount > 0 && d.unitsPerLevel > 0);
+        candidates.sort((a, b) =>
+          b.saleMatchCount - a.saleMatchCount ||
+          b.nextLvReadyPct - a.nextLvReadyPct ||
+          b.unitsPerLevel - a.unitsPerLevel ||
+          a.levelsLeft - b.levelsLeft
+        );
+        if (!showAll) candidates = candidates.slice(0, 12);
+
+        if (candidates.length === 0) {
+          rankedEl.innerHTML = `
+            <div class="rounded-2xl border border-dashed border-borderWarm bg-sand/40 p-6 text-center text-xs font-semibold text-mocha">
+              No unmastered dishes match your selected sale ingredients yet.
+            </div>
+          `;
+        } else {
+          rankedEl.innerHTML = candidates.map(dish => {
+            const chips = Object.entries(dish.ing || {}).map(([ingName, qty]) => {
+              const isSale = metrics.activeSales.has(ingName);
+              const have = Number(state.ingredients[ingName]) || 0;
+              const ok = have >= qty;
+              return `
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isSale ? 'bg-amber-50 border-amber-300 text-amber-900' : (ok ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-rose-50/70 border-rose-200 text-rose-800')}">
+                  <span>${getIngIcon(ingName)}</span>
+                  <span>${escapeHtml(ingName)} ${qty}×</span>
+                  <span class="opacity-70">(${have})</span>
+                </span>
+              `;
+            }).join('');
+
+            return `
+              <div class="rounded-2xl border border-borderWarm bg-sand/20 hover:bg-sand/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors">
+                <div class="space-y-1.5 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-espresso">${escapeHtml(dish.name)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-borderWarm text-mocha">${dish.cat}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Lv ${dish.lv}/10</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${dish.saleMatchCount} sale match${dish.saleMatchCount > 1 ? 'es' : ''}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">${chips}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="adjustDishLevel(${dish.id}, 1, ${autoDeduct})"
+                          ${dish.canUpgradeCount < 1 && autoDeduct ? 'disabled' : ''}
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sage hover:bg-emeraldDeep disabled:bg-sand disabled:text-mocha/50 disabled:border disabled:border-borderWarm text-white transition-colors">
+                    +1 Lv
+                  </button>
+                  ${dish.canUpgradeCount > 1 ? `
+                    <button type="button" onclick="adjustDishLevel(${dish.id}, ${dish.canUpgradeCount}, ${autoDeduct})"
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-colors">
+                      +${dish.canUpgradeCount} Max
                     </button>
                   ` : ''}
                 </div>
               </div>
-            ` : `
-              <div class="py-4 text-center text-xs text-mocha bg-white/60 rounded-xl border border-dashed border-borderWarm">
-                Choose an ingredient above to track stock &amp; highlight matching dishes.
-              </div>
-            `}
-          </div>
-        `;
-      }).join('');
-
-      // Ranked Unmastered Dishes Matching Today's Sale
-      const showAll = document.getElementById('toggle-show-all-sale')?.checked ?? false;
-      const listToShow = showAll ? metrics.rankedSaleDishes : metrics.rankedSaleDishes.slice(0, 20);
-      const rankedContainer = document.getElementById('ranked-sale-dishes-container');
-
-      if (listToShow.length === 0) {
-        rankedContainer.innerHTML = `
-          <div class="py-10 text-center bg-sand/50 rounded-2xl border border-dashed border-borderWarm space-y-2">
-            <p class="text-sm font-bold text-espresso">No unmastered dishes match today's sale ingredients.</p>
-            <p class="text-xs text-mocha">Select active sale ingredients above or switch to the Menu Mastery tab to view all dishes.</p>
-          </div>
-        `;
-        return;
+            `;
+          }).join('');
+        }
       }
-
-      rankedContainer.innerHTML = listToShow.map(dish => {
-        const canBuild = dish.canUpgradeNow > 0;
-        const ingPills = Object.entries(dish.ing || {}).map(([ingName, qty]) => {
-          const stock = Number(state.ingredients[ingName]) || 0;
-          const isSale = dish.matchedSaleIngs.includes(ingName);
-          const hasEnoughForOne = stock >= qty;
-          return `
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border ${
-              isSale
-                ? 'bg-amber-100/90 border-amber-300 text-amber-950'
-                : hasEnoughForOne
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-sand border-borderWarm text-mocha'
-            }">
-              <span>${getIngIcon(ingName)}</span>
-              <span>${escapeHtml(ingName)}</span>
-              <span class="font-bold tabular-nums">(${stock}/${qty})</span>
-            </span>
-          `;
-        }).join('');
-
-        return `
-          <div class="rounded-2xl border ${canBuild ? 'border-emerald-300 bg-emerald-50/25' : 'border-borderWarm bg-white'} p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 transition-all hover:shadow-soft">
-            <div class="flex items-start sm:items-center gap-3.5">
-              <!-- Rank Badge -->
-              <div class="w-9 h-9 rounded-xl ${dish.saleRank <= 3 ? 'bg-amber-500 text-white' : 'bg-sand text-espresso border border-borderWarm'} font-display font-bold text-sm flex items-center justify-center shrink-0">
-                #${dish.saleRank}
-              </div>
-
-              <!-- Dish Thumbnail -->
-              <img data-dish-img="${escapeHtml(dish.name)}" src="${getDishImageSrc(dish)}" alt="${escapeHtml(dish.name)}"
-                   onerror="this.onerror=null; this.src='${buildDishFallbackSvg(dish)}';"
-                   class="w-12 h-12 rounded-2xl object-contain bg-sand border border-borderWarm p-1 shrink-0" />
-
-              <!-- Dish Title & Recipe Breakdown -->
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="font-display text-base font-bold text-espresso leading-snug">${escapeHtml(dish.name)}</h3>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sand text-mocha border border-borderWarm">${dish.cat}</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                    ${dish.saleMatchCount} Sale Match${dish.saleMatchCount > 1 ? 'es' : ''}
-                  </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  ${ingPills}
-                </div>
-              </div>
-            </div>
-
-            <!-- Level Progress & Upgrade Action Buttons -->
-            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-borderWarm">
-              <div class="flex items-center gap-3 text-right">
-                <div>
-                  <span class="block text-[10px] font-bold uppercase text-mocha">Next Lv Ready</span>
-                  <span class="text-xs font-bold ${dish.nextLvReadyPct >= 100 ? 'text-emerald-700' : 'text-espresso'} tabular-nums">
-                    ${dish.nextLvReadyPct}% <span class="text-mocha font-medium">(${dish.unitsPerLevel} u/lv)</span>
-                  </span>
-                </div>
-                <div>
-                  <span class="block text-[10px] font-bold uppercase text-mocha">Level</span>
-                  <span class="font-display text-sm font-bold text-espresso tabular-nums">Lv ${dish.lv} <span class="text-mocha font-normal text-xs">(${dish.levelsLeft} left)</span></span>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="upgradeDish(${dish.id}, 1)"
-                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 ${
-                          canBuild
-                            ? 'bg-sage hover:bg-emeraldDeep text-white shadow-2xs'
-                            : 'bg-sand hover:bg-stone-200 text-mocha'
-                        }">
-                  <span>+1 Lv</span>
-                </button>
-                ${dish.canUpgradeNow > 1 ? `
-                  <button type="button" onclick="upgradeDish(${dish.id}, ${dish.canUpgradeNow})"
-                          class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-2xs transition-colors tabular-nums">
-                    +${dish.canUpgradeNow} Max
-                  </button>
-                ` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
     }
 
     function renderMenu(metrics) {
-      const searchQ = (document.getElementById('menu-search')?.value || '').trim().toLowerCase();
-      const statusFilter = document.getElementById('menu-status-filter')?.value || 'all';
-      const sortMode = document.getElementById('menu-sort')?.value || 'saleRank';
+      const grid = document.getElementById('menu-dishes-grid');
+      if (!grid) return;
 
-      let filtered = metrics.dishes.filter(d => {
+      const q = (document.getElementById('menu-search')?.value || '').trim().toLowerCase();
+      const status = document.getElementById('menu-status-filter')?.value || 'all';
+      const sortBy = document.getElementById('menu-sort')?.value || 'saleRank';
+
+      let list = metrics.enrichedDishes.filter(d => {
         if (activeMenuCategory !== 'All' && d.cat !== activeMenuCategory) return false;
-        if (searchQ) {
-          const matchName = d.name.toLowerCase().includes(searchQ);
-          const matchIng = Object.keys(d.ing || {}).some(i => i.toLowerCase().includes(searchQ));
-          if (!matchName && !matchIng) return false;
+        if (q) {
+          const inName = d.name.toLowerCase().includes(q);
+          const inIng = Object.keys(d.ing || {}).some(k => k.toLowerCase().includes(q));
+          if (!inName && !inIng) return false;
         }
-        if (statusFilter === 'sale' && !d.isSaleEligible) return false;
-        if (statusFilter === 'upgradable' && d.canUpgradeNow <= 0) return false;
-        if (statusFilter === 'inprogress' && (d.lv < 1 || d.lv >= 10)) return false;
-        if (statusFilter === 'unlearned' && d.lv !== 0) return false;
-        if (statusFilter === 'mastered' && !d.isMastered) return false;
+        if (status === 'sale' && d.saleMatchCount === 0) return false;
+        if (status === 'upgradable' && d.canUpgradeCount < 1) return false;
+        if (status === 'inprogress' && (d.lv < 2 || d.lv >= 10)) return false;
+        if (status === 'unlearned' && d.lv !== 0) return false;
+        if (status === 'mastered' && !d.isMastered) return false;
         return true;
       });
 
-      filtered.sort((a, b) => {
-        if (sortMode === 'saleRank') {
-          if (a.isSaleEligible && b.isSaleEligible) return a.saleRank - b.saleRank;
-          if (a.isSaleEligible) return -1;
-          if (b.isSaleEligible) return 1;
-          return b.nextLvReadyPct - a.nextLvReadyPct || a.id - b.id;
+      list.sort((a, b) => {
+        switch (sortBy) {
+          case 'nextLvReady': return b.nextLvReadyPct - a.nextLvReadyPct || a.name.localeCompare(b.name);
+          case 'readyPct': return b.readyPct - a.readyPct || a.name.localeCompare(b.name);
+          case 'canUpgrade': return b.canUpgradeCount - a.canUpgradeCount || a.name.localeCompare(b.name);
+          case 'levelsLeft': return a.levelsLeft - b.levelsLeft || a.name.localeCompare(b.name);
+          case 'name': return a.name.localeCompare(b.name);
+          case 'id': return a.id - b.id;
+          default: return b.saleMatchCount - a.saleMatchCount || a.levelsLeft - b.levelsLeft || a.id - b.id;
         }
-        if (sortMode === 'nextLvReady') return b.nextLvReadyPct - a.nextLvReadyPct || b.unitsPerLevel - a.unitsPerLevel;
-        if (sortMode === 'readyPct') return b.masteryReadyPct - a.masteryReadyPct || a.levelsLeft - b.levelsLeft;
-        if (sortMode === 'canUpgrade') return b.canUpgradeNow - a.canUpgradeNow || b.nextLvReadyPct - a.nextLvReadyPct;
-        if (sortMode === 'levelsLeft') return a.levelsLeft - b.levelsLeft || a.id - b.id;
-        if (sortMode === 'name') return a.name.localeCompare(b.name);
-        return a.id - b.id;
       });
 
-      const grid = document.getElementById('menu-dishes-grid');
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full py-12 text-center bg-white rounded-3xl border border-borderWarm text-sm font-semibold text-mocha">No dishes match your current filters.</div>`;
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl border border-borderWarm p-8 text-center text-sm font-semibold text-mocha">No dishes match your current filters.</div>`;
         return;
       }
 
-      grid.innerHTML = filtered.map(dish => {
-        const statusBadge = dish.isMastered
-          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">★ Mastered</span>`
-          : dish.lv === 0
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sand text-mocha border border-borderWarm">Unlearned (Lv 0)</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">Level ${dish.lv} / 10</span>`;
-
-        const ingListHtml = Object.entries(dish.ing || {}).map(([ingName, qty]) => {
-          const stock = Number(state.ingredients[ingName]) || 0;
-          const isSale = dish.matchedSaleIngs.includes(ingName);
-          return `
-            <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg ${isSale ? 'bg-amber-100/70 text-amber-950 font-semibold' : 'bg-sand/60 text-espresso'}">
-              <span class="flex items-center gap-1.5 truncate">
-                <span>${getIngIcon(ingName)}</span>
-                <span class="truncate">${escapeHtml(ingName)}</span>
-              </span>
-              <span class="tabular-nums font-bold ${stock >= qty ? 'text-emerald-700' : 'text-mocha'}">${stock}/${qty}</span>
-            </div>
-          `;
-        }).join('');
+      grid.innerHTML = list.map(dish => {
+        const ingEntries = Object.entries(dish.ing || {});
+        const chips = ingEntries.length > 0
+          ? ingEntries.map(([ingName, qty]) => {
+              const isSale = metrics.activeSales.has(ingName);
+              const have = Number(state.ingredients[ingName]) || 0;
+              return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isSale ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-sand/60 border-borderWarm text-espresso'}">${getIngIcon(ingName)} ${escapeHtml(ingName)} ${qty}× <span class="text-mocha">(${have})</span></span>`;
+            }).join('')
+          : `<span class="text-[11px] italic text-mocha">No recipe ingredients</span>`;
 
         return `
-          <div class="bg-white rounded-3xl border ${dish.isMastered ? 'border-emerald-300' : dish.isSaleEligible ? 'border-amber-300' : 'border-borderWarm'} p-4 shadow-card flex flex-col justify-between gap-3.5">
-            <div class="space-y-3">
-              <div class="flex items-start justify-between gap-2.5">
-                <div class="flex items-center gap-3">
-                  <img data-dish-img="${escapeHtml(dish.name)}" src="${getDishImageSrc(dish)}" alt="${escapeHtml(dish.name)}"
-                       onerror="this.onerror=null; this.src='${buildDishFallbackSvg(dish)}';"
-                       class="w-12 h-12 rounded-2xl object-contain bg-sand border border-borderWarm p-1 shrink-0" />
-                  <div>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-mocha">#${dish.id} • ${dish.cat}</span>
-                    <h3 class="font-display text-base font-bold text-espresso leading-tight">${escapeHtml(dish.name)}</h3>
-                  </div>
+          <div class="bg-white rounded-3xl border ${dish.isMastered ? 'border-emerald-200' : 'border-borderWarm'} p-4 shadow-soft flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-mocha">#${dish.id} · ${dish.cat}</span>
+                  <h3 class="font-display text-base font-bold text-espresso leading-snug truncate">${escapeHtml(dish.name)}</h3>
                 </div>
-                <button type="button" onclick="openDishModal(${dish.id})" title="Edit Dish Recipe" class="p-1.5 rounded-xl bg-sand hover:bg-stone-200 text-mocha hover:text-espresso text-xs">
-                  ✏️
-                </button>
+                <button type="button" onclick="openDishModal(${dish.id})" title="Edit dish"
+                        class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 text-mocha hover:text-espresso text-xs font-bold shrink-0">✎</button>
               </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-1.5">
-                ${statusBadge}
-                ${dish.isSaleEligible ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">🏷️ On Sale (#${dish.saleRank})</span>` : ''}
-              </div>
-
-              <!-- Progress Bar -->
-              <div class="space-y-1">
-                <div class="w-full h-2 bg-sand rounded-full overflow-hidden border border-borderWarm">
-                  <div class="h-full ${dish.isMastered ? 'bg-emerald-500' : 'bg-sage'} rounded-full" style="width: ${dish.lv * 10}%"></div>
-                </div>
-                <div class="flex justify-between text-[10px] font-bold text-mocha tabular-nums">
-                  <span>Next Lv: ${dish.nextLvReadyPct}%</span>
-                  <span>Mastery Stock: ${dish.masteryReadyPct}%</span>
-                </div>
-              </div>
-
-              <div class="space-y-1">
-                ${ingListHtml}
-              </div>
+              <div class="flex flex-wrap gap-1.5">${chips}</div>
             </div>
 
-            <div class="pt-2.5 border-t border-borderWarm flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="setDishLevelExact(${dish.id}, ${dish.lv - 1})" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-xs text-espresso">-</button>
-                <span class="px-2 text-xs font-bold text-espresso tabular-nums">Lv ${dish.lv}</span>
-                <button type="button" onclick="setDishLevelExact(${dish.id}, ${dish.lv + 1})" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-xs text-espresso">+</button>
+            <div class="space-y-2 pt-2 border-t border-borderWarm/70">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="${dish.isMastered ? 'text-emerald-700' : 'text-espresso'}">Lv ${dish.lv} / 10</span>
+                ${dish.isMastered
+                  ? `<span class="text-xs font-bold text-emerald-700">✓ Complete</span>`
+                  : `<span class="text-xs font-semibold text-mocha tabular-nums">${dish.levelsLeft} lv${dish.levelsLeft === 1 ? '' : 's'} left</span>`}
               </div>
-              ${dish.isMastered ? `<span class="text-xs font-bold text-emerald-700">✓ Complete</span>` : `<span class="text-xs font-semibold text-mocha tabular-nums">${dish.levelsLeft} lv${dish.levelsLeft === 1 ? '' : 's'} left</span>`}
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex-1 h-2 bg-sand rounded-full overflow-hidden border border-borderWarm">
+                  <div class="h-full ${dish.isMastered ? 'bg-emerald-500' : 'bg-sage'} rounded-full" style="width:${dish.lv * 10}%"></div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="adjustDishLevel(${dish.id}, -1, false)" ${dish.lv <= 0 ? 'disabled' : ''}
+                          class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 disabled:opacity-40 text-espresso font-bold text-sm">−</button>
+                  <button type="button" onclick="adjustDishLevel(${dish.id}, 1, false)" ${dish.lv >= 10 ? 'disabled' : ''}
+                          class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 disabled:opacity-40 text-espresso font-bold text-sm">+</button>
+                </div>
+              </div>
             </div>
           </div>
         `;
@@ -1677,12 +1344,14 @@
     }
 
     function renderInventory(metrics) {
-      populateTradeDropdowns();
-      const searchQ = (document.getElementById('inv-search')?.value || '').trim().toLowerCase();
-      const sortMode = document.getElementById('inv-sort')?.value || 'alphaAsc';
+      const tbody = document.getElementById('inventory-table-body');
+      if (!tbody) return;
 
-      let items = Object.values(metrics.ingStats).filter(st => {
-        if (searchQ && !st.name.toLowerCase().includes(searchQ)) return false;
+      const q = (document.getElementById('inv-search')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('inv-sort')?.value || 'alphaAsc';
+
+      let list = Object.values(metrics.ingStats).filter(st => {
+        if (q && !st.name.toLowerCase().includes(q)) return false;
         if (activeInvFilter === 'sale' && !st.onSale) return false;
         if (activeInvFilter === 'buy' && st.deficit <= 0) return false;
         if (activeInvFilter === 'empty' && st.stock > 0) return false;
@@ -1690,162 +1359,239 @@
         return true;
       });
 
-      items.sort((a, b) => {
-        if (sortMode === 'alphaAsc') return a.name.localeCompare(b.name);
-        if (sortMode === 'alphaDesc') return b.name.localeCompare(a.name);
-        if (sortMode === 'saleDeficit') {
-          if (a.onSale !== b.onSale) return a.onSale ? -1 : 1;
-          return b.deficit - a.deficit || a.name.localeCompare(b.name);
+      list.sort((a, b) => {
+        switch (sortBy) {
+          case 'alphaDesc': return b.name.localeCompare(a.name);
+          case 'saleDeficit': return (b.onSale - a.onSale) || (b.deficit - a.deficit) || a.name.localeCompare(b.name);
+          case 'deficitDesc': return b.deficit - a.deficit || a.name.localeCompare(b.name);
+          case 'neededDesc': return b.totalNeeded - a.totalNeeded || a.name.localeCompare(b.name);
+          case 'stockAsc': return a.stock - b.stock || a.name.localeCompare(b.name);
+          case 'stockDesc': return b.stock - a.stock || a.name.localeCompare(b.name);
+          default: return a.name.localeCompare(b.name);
         }
-        if (sortMode === 'deficitDesc') return b.deficit - a.deficit || a.name.localeCompare(b.name);
-        if (sortMode === 'neededDesc') return b.totalNeeded - a.totalNeeded || a.name.localeCompare(b.name);
-        if (sortMode === 'stockAsc') return a.stock - b.stock || a.name.localeCompare(b.name);
-        if (sortMode === 'stockDesc') return b.stock - a.stock || a.name.localeCompare(b.name);
-        return a.name.localeCompare(b.name);
       });
 
-      const tbody = document.getElementById('inventory-table-body');
-      if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs font-semibold text-mocha">No ingredients match your current filter.</td></tr>`;
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs font-semibold text-mocha">No ingredients match your filters.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = items.map(st => {
-        return `
-          <tr class="hover:bg-sand/40 transition-colors ${st.onSale ? 'bg-amber-50/40' : ''}">
-            <td class="py-3 px-4 font-bold text-espresso">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">${getIngIcon(st.name)}</span>
-                <span>${escapeHtml(st.name)}</span>
-              </div>
-            </td>
-            <td class="py-3 px-3 text-center">
-              ${st.onSale
-                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300">🏷️ ON SALE</span>`
-                : st.deficit === 0
-                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">✓ Covered</span>`
-                  : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sand text-mocha">Regular</span>`
-              }
-            </td>
-            <td class="py-3 px-3 text-center font-semibold text-mocha tabular-nums">${st.dishCount}</td>
-            <td class="py-3 px-3 text-right font-semibold text-espresso tabular-nums">${st.totalNeeded}</td>
-            <td class="py-3 px-3 text-right font-bold tabular-nums ${st.deficit > 0 ? 'text-amber-800' : 'text-emerald-700'}">
-              ${st.deficit > 0 ? st.deficit : '0'}
-            </td>
-            <td class="py-3 px-3 text-right font-bold tabular-nums ${st.excess > 0 ? 'text-emerald-700' : 'text-mocha/60'}">
-              ${st.excess > 0 ? `+${st.excess}` : '0'}
-            </td>
-            <td class="py-3 px-4 text-center">
-              <input type="number" min="0" value="${st.stock}"
-                     onchange="setStockExact('${escapeAttr(st.name)}', this.value)"
-                     class="w-16 px-2 py-1 rounded-xl bg-sand border border-borderWarm text-center font-bold text-espresso tabular-nums focus:outline-none focus:border-sage" />
-            </td>
-            <td class="py-3 px-4 text-right">
-              <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="adjustStock('${escapeAttr(st.name)}', -1)" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-espresso">-1</button>
-                <button type="button" onclick="adjustStock('${escapeAttr(st.name)}', 1)" class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-espresso">+1</button>
-                <button type="button" onclick="adjustStock('${escapeAttr(st.name)}', 5)" class="px-2 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-espresso">+5</button>
-                ${st.deficit > 0 ? `
-                  <button type="button" onclick="buyNeededForIngredient('${escapeAttr(st.name)}')" class="ml-1 px-2.5 h-7 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
-                    +${st.deficit}
-                  </button>
-                ` : ''}
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      tbody.innerHTML = list.map(st => `
+        <tr class="hover:bg-sand/30 transition-colors">
+          <td class="py-3 px-4 font-semibold text-espresso whitespace-nowrap">
+            <span class="mr-1.5">${getIngIcon(st.name)}</span>${escapeHtml(st.name)}
+          </td>
+          <td class="py-3 px-3 text-center">
+            ${st.onSale
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">On Sale</span>`
+              : (st.deficit > 0
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Buy</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">OK</span>`)}
+          </td>
+          <td class="py-3 px-3 text-center text-mocha tabular-nums">${st.dishCount}</td>
+          <td class="py-3 px-3 text-right font-semibold text-espresso tabular-nums">${st.totalNeeded}</td>
+          <td class="py-3 px-3 text-right font-bold tabular-nums ${st.deficit > 0 ? 'text-rose-700' : 'text-mocha/60'}">
+            ${st.deficit > 0 ? st.deficit : '0'}
+          </td>
+          <td class="py-3 px-3 text-right font-bold tabular-nums ${st.excess > 0 ? 'text-emerald-700' : 'text-mocha/60'}">
+            ${st.excess > 0 ? `+${st.excess}` : '0'}
+          </td>
+          <td class="py-3 px-4 text-center">
+            <input type="number" min="0" value="${st.stock}"
+                   onchange="setIngredientStock('${escapeAttr(st.name)}', this.value)"
+                   class="w-16 px-2 py-1 rounded-xl bg-sand border border-borderWarm text-center font-bold text-espresso tabular-nums focus:outline-none focus:border-sage" />
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="adjustIngredientStock('${escapeAttr(st.name)}', -1)"
+                      class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-espresso">−1</button>
+              <button type="button" onclick="adjustIngredientStock('${escapeAttr(st.name)}', 1)"
+                      class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 font-bold text-espresso">+1</button>
+              <button type="button" onclick="adjustIngredientStock('${escapeAttr(st.name)}', 5)"
+                      class="px-2 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-800">+5</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
     }
 
     // =========================================================
-    // INGREDIENT TRADING LOGIC
+    // INGREDIENT TRADING LOGIC (MULTI-ROW)
     // =========================================================
+    let tradeRowSeq = 1;
+    let tradeRows = [
+      { id: tradeRowSeq++, giveIng: 'Butter', giveQty: 1, recvIng: 'Banana', recvQty: 1 }
+    ];
+
     function populateTradeDropdowns() {
-      const giveSel = document.getElementById('trade-give-ing');
-      const recvSel = document.getElementById('trade-recv-ing');
-      if (!giveSel || !recvSel) return;
+      const container = document.getElementById('trade-rows-container');
+      if (!container) return;
 
       const sortedIngs = Object.keys(state.ingredients).sort((a, b) => a.localeCompare(b));
-      const prevGive = giveSel.value || (sortedIngs.includes('Butter') ? 'Butter' : sortedIngs[0] || '');
-      const prevRecv = recvSel.value || (sortedIngs.includes('Banana') ? 'Banana' : sortedIngs[1] || sortedIngs[0] || '');
+      if (sortedIngs.length === 0) {
+        container.innerHTML = `<div class="py-4 text-center text-xs text-mocha">No ingredients available.</div>`;
+        return;
+      }
 
-      const optionsHtml = sortedIngs.map(name =>
-        `<option value="${escapeHtml(name)}">${getIngIcon(name)} ${escapeHtml(name)}</option>`
-      ).join('');
+      container.innerHTML = tradeRows.map(row => {
+        if (!sortedIngs.includes(row.giveIng)) row.giveIng = sortedIngs[0];
+        if (!sortedIngs.includes(row.recvIng)) row.recvIng = sortedIngs[1] || sortedIngs[0];
 
-      giveSel.innerHTML = optionsHtml;
-      recvSel.innerHTML = optionsHtml;
+        const giveOptions = sortedIngs.map(name =>
+          `<option value="${escapeHtml(name)}" ${name === row.giveIng ? 'selected' : ''}>${getIngIcon(name)} ${escapeHtml(name)}</option>`
+        ).join('');
+        const recvOptions = sortedIngs.map(name =>
+          `<option value="${escapeHtml(name)}" ${name === row.recvIng ? 'selected' : ''}>${getIngIcon(name)} ${escapeHtml(name)}</option>`
+        ).join('');
 
-      giveSel.value = sortedIngs.includes(prevGive) ? prevGive : (sortedIngs[0] || '');
-      recvSel.value = sortedIngs.includes(prevRecv) ? prevRecv : (sortedIngs[0] || '');
+        return `
+          <div id="trade-row-${row.id}" class="rounded-2xl border border-borderWarm bg-sand/30 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span id="trade-preview-badge-${row.id}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-200 tabular-nums"></span>
+              ${tradeRows.length > 1 ? `
+                <button type="button" onclick="removeTradeRow(${row.id})" title="Remove trade row"
+                        class="w-6 h-6 rounded-full bg-white hover:bg-rose-50 text-mocha hover:text-rose-700 border border-borderWarm text-xs font-bold flex items-center justify-center transition-colors">
+                  ✕
+                </button>
+              ` : ''}
+            </div>
 
-      updateTradePreview();
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <!-- You Give -->
+              <div class="md:col-span-5 bg-rose-50/40 border border-rose-200/80 rounded-2xl p-2.5 space-y-1.5">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-rose-700">You Give (Deduct)</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" min="1" value="${row.giveQty}"
+                         oninput="updateTradeRowField(${row.id}, 'giveQty', this.value)"
+                         class="w-16 px-2 py-1.5 rounded-xl bg-white border border-borderWarm text-sm font-bold text-center text-espresso tabular-nums focus:outline-none focus:border-rose-400" />
+                  <span class="text-xs font-bold text-mocha">×</span>
+                  <select onchange="updateTradeRowField(${row.id}, 'giveIng', this.value)"
+                          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm font-semibold text-espresso focus:outline-none focus:border-rose-400">
+                    ${giveOptions}
+                  </select>
+                </div>
+                <p id="trade-give-stock-${row.id}" class="text-[11px] font-semibold text-mocha tabular-nums">In stock: 0</p>
+              </div>
+
+              <!-- Swap Arrow -->
+              <div class="md:col-span-1 flex items-center justify-center">
+                <button type="button" onclick="swapTradeSides(${row.id})" title="Swap Give & Receive"
+                        class="w-9 h-9 rounded-full bg-white hover:bg-stone-200 border border-borderWarm text-espresso font-bold transition-colors flex items-center justify-center shadow-2xs">
+                  ⇄
+                </button>
+              </div>
+
+              <!-- You Receive -->
+              <div class="md:col-span-4 bg-emerald-50/40 border border-emerald-200/80 rounded-2xl p-2.5 space-y-1.5">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">You Receive (Add)</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" min="1" value="${row.recvQty}"
+                         oninput="updateTradeRowField(${row.id}, 'recvQty', this.value)"
+                         class="w-16 px-2 py-1.5 rounded-xl bg-white border border-borderWarm text-sm font-bold text-center text-espresso tabular-nums focus:outline-none focus:border-sage" />
+                  <span class="text-xs font-bold text-mocha">×</span>
+                  <select onchange="updateTradeRowField(${row.id}, 'recvIng', this.value)"
+                          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-borderWarm text-xs sm:text-sm font-semibold text-espresso focus:outline-none focus:border-sage">
+                    ${recvOptions}
+                  </select>
+                </div>
+                <p id="trade-recv-stock-${row.id}" class="text-[11px] font-semibold text-mocha tabular-nums">In stock: 0</p>
+              </div>
+
+              <!-- Individual Confirm Trade Button -->
+              <div class="md:col-span-2 flex">
+                <button id="btn-confirm-trade-${row.id}" type="button" onclick="confirmIngredientTrade(${row.id})"
+                        class="w-full py-2.5 px-3 rounded-2xl text-xs font-bold bg-sage hover:bg-emeraldDeep disabled:bg-sand disabled:text-mocha/50 disabled:border disabled:border-borderWarm text-white shadow-2xs transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  Confirm Trade
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      tradeRows.forEach(row => updateTradePreview(row.id));
     }
 
-    window.updateTradePreview = function() {
-      const giveSel = document.getElementById('trade-give-ing');
-      const recvSel = document.getElementById('trade-recv-ing');
-      const giveQtyEl = document.getElementById('trade-give-qty');
-      const recvQtyEl = document.getElementById('trade-recv-qty');
-      const giveStockEl = document.getElementById('trade-give-stock');
-      const recvStockEl = document.getElementById('trade-recv-stock');
-      const badgeEl = document.getElementById('trade-preview-badge');
-      const btn = document.getElementById('btn-confirm-trade');
-      if (!giveSel || !recvSel || !giveQtyEl || !recvQtyEl || !btn) return;
+    window.addTradeRow = function() {
+      const sortedIngs = Object.keys(state.ingredients).sort((a, b) => a.localeCompare(b));
+      tradeRows.push({
+        id: tradeRowSeq++,
+        giveIng: sortedIngs[0] || '',
+        giveQty: 1,
+        recvIng: sortedIngs[1] || sortedIngs[0] || '',
+        recvQty: 1
+      });
+      populateTradeDropdowns();
+    };
 
-      const giveIng = giveSel.value;
-      const recvIng = recvSel.value;
-      const giveQty = Math.max(1, parseInt(giveQtyEl.value, 10) || 1);
-      const recvQty = Math.max(1, parseInt(recvQtyEl.value, 10) || 1);
+    window.removeTradeRow = function(rowId) {
+      if (tradeRows.length <= 1) return;
+      tradeRows = tradeRows.filter(r => r.id !== rowId);
+      populateTradeDropdowns();
+    };
 
-      const giveStock = Number(state.ingredients[giveIng]) || 0;
-      const recvStock = Number(state.ingredients[recvIng]) || 0;
+    window.updateTradeRowField = function(rowId, field, value) {
+      const row = tradeRows.find(r => r.id === rowId);
+      if (!row) return;
+      if (field === 'giveQty' || field === 'recvQty') {
+        row[field] = Math.max(1, parseInt(value, 10) || 1);
+      } else {
+        row[field] = value;
+      }
+      updateTradePreview(rowId);
+    };
 
-      const hasEnough = giveStock >= giveQty;
-      const sameItem = giveIng === recvIng;
+    window.updateTradePreview = function(rowId) {
+      const row = tradeRows.find(r => r.id === rowId);
+      if (!row) return;
+
+      const giveStockEl = document.getElementById(`trade-give-stock-${rowId}`);
+      const recvStockEl = document.getElementById(`trade-recv-stock-${rowId}`);
+      const badgeEl = document.getElementById(`trade-preview-badge-${rowId}`);
+      const btn = document.getElementById(`btn-confirm-trade-${rowId}`);
+      if (!btn) return;
+
+      const giveStock = Number(state.ingredients[row.giveIng]) || 0;
+      const recvStock = Number(state.ingredients[row.recvIng]) || 0;
+      const hasEnough = giveStock >= row.giveQty;
+      const sameItem = row.giveIng === row.recvIng;
 
       if (giveStockEl) {
         giveStockEl.textContent = hasEnough
-          ? `In stock: ${giveStock} → ${giveStock - giveQty}`
-          : `In stock: ${giveStock} (need ${giveQty - giveStock} more)`;
+          ? `In stock: ${giveStock} → ${giveStock - row.giveQty}`
+          : `In stock: ${giveStock} (need ${row.giveQty - giveStock} more)`;
         giveStockEl.className = `text-[11px] font-semibold tabular-nums ${hasEnough ? 'text-mocha' : 'text-rose-700'}`;
       }
       if (recvStockEl) {
-        recvStockEl.textContent = `In stock: ${recvStock} → ${recvStock + recvQty}`;
+        recvStockEl.textContent = `In stock: ${recvStock} → ${recvStock + row.recvQty}`;
       }
-
       if (badgeEl) {
-        badgeEl.textContent = `${giveQty}× ${giveIng} → ${recvQty}× ${recvIng}`;
-        badgeEl.classList.remove('hidden');
+        badgeEl.textContent = `${row.giveQty}× ${row.giveIng} → ${row.recvQty}× ${row.recvIng}`;
       }
 
-      btn.disabled = !giveIng || !recvIng || sameItem || !hasEnough;
+      btn.disabled = !row.giveIng || !row.recvIng || sameItem || !hasEnough;
     };
 
-    window.swapTradeSides = function() {
-      const giveSel = document.getElementById('trade-give-ing');
-      const recvSel = document.getElementById('trade-recv-ing');
-      const giveQtyEl = document.getElementById('trade-give-qty');
-      const recvQtyEl = document.getElementById('trade-recv-qty');
-      if (!giveSel || !recvSel || !giveQtyEl || !recvQtyEl) return;
+    window.swapTradeSides = function(rowId) {
+      const row = tradeRows.find(r => r.id === rowId);
+      if (!row) return;
 
-      const tmpIng = giveSel.value;
-      giveSel.value = recvSel.value;
-      recvSel.value = tmpIng;
+      const tmpIng = row.giveIng;
+      row.giveIng = row.recvIng;
+      row.recvIng = tmpIng;
 
-      const tmpQty = giveQtyEl.value;
-      giveQtyEl.value = recvQtyEl.value;
-      recvQtyEl.value = tmpQty;
+      const tmpQty = row.giveQty;
+      row.giveQty = row.recvQty;
+      row.recvQty = tmpQty;
 
-      updateTradePreview();
+      populateTradeDropdowns();
     };
 
-    window.confirmIngredientTrade = function() {
-      const giveIng = document.getElementById('trade-give-ing')?.value;
-      const recvIng = document.getElementById('trade-recv-ing')?.value;
-      const giveQty = Math.max(1, parseInt(document.getElementById('trade-give-qty')?.value, 10) || 1);
-      const recvQty = Math.max(1, parseInt(document.getElementById('trade-recv-qty')?.value, 10) || 1);
+    window.confirmIngredientTrade = function(rowId) {
+      const row = tradeRows.find(r => r.id === rowId);
+      if (!row) return;
 
+      const { giveIng, recvIng, giveQty, recvQty } = row;
       if (!giveIng || !recvIng) {
         showToast('Please select both ingredients to trade.', 'error', false);
         return;
@@ -1864,6 +1610,11 @@
       pushUndoSnapshot(`Traded ${giveQty}× ${giveIng} for ${recvQty}× ${recvIng}`);
       state.ingredients[giveIng] = Math.max(0, have - giveQty);
       state.ingredients[recvIng] = (Number(state.ingredients[recvIng]) || 0) + recvQty;
+
+      // Remove completed row if multiple rows are queued
+      if (tradeRows.length > 1) {
+        tradeRows = tradeRows.filter(r => r.id !== rowId);
+      }
 
       saveState();
       renderAll();
