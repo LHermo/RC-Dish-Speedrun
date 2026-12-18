@@ -449,6 +449,11 @@
             <p class="text-xs text-mocha">Ranked by sale matches, closest next-level readiness, and most ingredient units needed per level.</p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
+            <select id="planner-rank-mode" onchange="renderPlanner(computeDerivedMetrics())"
+                    class="px-3 py-2 rounded-xl bg-sand border border-borderWarm text-xs font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="sale">View: Sale Priority</option>
+              <option value="upgradable">View: Ready to Upgrade (Most Upgradable)</option>
+            </select>
             <label class="inline-flex items-center gap-2 text-xs font-semibold text-espresso bg-sand px-3 py-2 rounded-xl border border-borderWarm cursor-pointer select-none">
               <input id="auto-deduct-toggle" type="checkbox" checked class="rounded accent-sage">
               <span>Auto-deduct pantry stock</span>
@@ -931,19 +936,28 @@
       const actualDelta = targetLv - dish.lv;
       if (actualDelta === 0) return;
 
-      if (deductStock && actualDelta > 0) {
+      if (deductStock) {
         const ings = Object.entries(dish.ing || {});
-        for (const [ingName, qty] of ings) {
-          const need = qty * actualDelta;
-          const have = Number(state.ingredients[ingName]) || 0;
-          if (have < need) {
-            showToast(`Not enough ${ingName} (have ${have}, need ${need}).`, 'error', false);
-            return;
+        if (actualDelta > 0) {
+          for (const [ingName, qty] of ings) {
+            const need = qty * actualDelta;
+            const have = Number(state.ingredients[ingName]) || 0;
+            if (have < need) {
+              showToast(`Not enough ${ingName} (have ${have}, need ${need}).`, 'error', false);
+              return;
+            }
           }
-        }
-        pushUndoSnapshot(`Upgraded ${dish.name} +${actualDelta} Lv`);
-        for (const [ingName, qty] of ings) {
-          state.ingredients[ingName] = Math.max(0, (Number(state.ingredients[ingName]) || 0) - qty * actualDelta);
+          pushUndoSnapshot(`Upgraded ${dish.name} +${actualDelta} Lv`);
+          for (const [ingName, qty] of ings) {
+            state.ingredients[ingName] = Math.max(0, (Number(state.ingredients[ingName]) || 0) - qty * actualDelta);
+          }
+        } else {
+          // Refund / re-add ingredients when lowering dish level
+          const refundLevels = Math.abs(actualDelta);
+          pushUndoSnapshot(`Downgraded ${dish.name} -${refundLevels} Lv (refunded ingredients)`);
+          for (const [ingName, qty] of ings) {
+            state.ingredients[ingName] = (Number(state.ingredients[ingName]) || 0) + qty * refundLevels;
+          }
         }
       } else {
         pushUndoSnapshot(`Set ${dish.name} to Lv ${targetLv}`);
@@ -952,8 +966,12 @@
       dish.lv = targetLv;
       saveState();
       renderAll();
-      if (deductStock && actualDelta > 0) {
-        showToast(`${dish.name} upgraded to Lv ${dish.lv}!`, 'success', true);
+      if (deductStock) {
+        if (actualDelta > 0) {
+          showToast(`${dish.name} upgraded to Lv ${dish.lv}!`, 'success', true);
+        } else {
+          showToast(`${dish.name} downgraded to Lv ${dish.lv} (ingredients re-added).`, 'info', true);
+        }
       }
     };
 
@@ -1176,11 +1194,11 @@
                   <div class="max-h-48 overflow-y-auto divide-y divide-borderWarm/50">
                     ${filtered.map(n => `
                       <button type="button" onclick="selectSaleSlot(${idx}, '${escapeAttr(n)}')"
-                              class="w-full text-left px-2.5 py-2 text-xs font-semibold hover:bg-amber-50 flex items-center justify-between rounded-lg">
-                        <span>${getIngIcon(n)} ${escapeHtml(n)}</span>
-                        <span class="text-mocha tabular-nums">${state.ingredients[n] ?? 0}</span>
+                              class="w-full px-3 py-2 text-left text-xs font-semibold hover:bg-sand rounded-lg flex items-center justify-between gap-2 transition-colors ${n === selected ? 'bg-amber-50 text-amber-900' : 'text-espresso'}">
+                        <span class="truncate">${getIngIcon(n)} ${escapeHtml(n)}</span>
+                        <span class="text-[11px] font-bold text-mocha tabular-nums">${Number(state.ingredients[n]) || 0}</span>
                       </button>
-                    `).join('')}
+                    `).join('') || `<div class="px-3 py-3 text-center text-xs text-mocha">No matching ingredients</div>`}
                   </div>
                 </div>
               ` : ''}
@@ -1189,24 +1207,37 @@
         }).join('');
       }
 
-      // Ranked dishes matching today's sale
+      // Ranked dishes matching today's sale (or Ready to Upgrade / Most Upgradable)
       const rankedEl = document.getElementById('ranked-sale-dishes-container');
       if (rankedEl) {
+        const rankMode = document.getElementById('planner-rank-mode')?.value || 'sale';
         const showAll = document.getElementById('toggle-show-all-sale')?.checked;
         const autoDeduct = document.getElementById('auto-deduct-toggle')?.checked ?? true;
-        let candidates = metrics.enrichedDishes.filter(d => !d.isMastered && d.saleMatchCount > 0 && d.unitsPerLevel > 0);
-        candidates.sort((a, b) =>
-          b.saleMatchCount - a.saleMatchCount ||
-          b.nextLvReadyPct - a.nextLvReadyPct ||
-          b.unitsPerLevel - a.unitsPerLevel ||
-          a.levelsLeft - b.levelsLeft
-        );
+        let candidates = [];
+        if (rankMode === 'upgradable') {
+          candidates = metrics.enrichedDishes.filter(d => !d.isMastered && d.canUpgradeCount >= 1);
+          candidates.sort((a, b) =>
+            b.canUpgradeCount - a.canUpgradeCount ||
+            b.saleMatchCount - a.saleMatchCount ||
+            a.name.localeCompare(b.name)
+          );
+        } else {
+          candidates = metrics.enrichedDishes.filter(d => !d.isMastered && d.saleMatchCount > 0 && d.unitsPerLevel > 0);
+          candidates.sort((a, b) =>
+            b.saleMatchCount - a.saleMatchCount ||
+            b.nextLvReadyPct - a.nextLvReadyPct ||
+            b.unitsPerLevel - a.unitsPerLevel ||
+            a.levelsLeft - b.levelsLeft
+          );
+        }
         if (!showAll) candidates = candidates.slice(0, 12);
 
         if (candidates.length === 0) {
           rankedEl.innerHTML = `
             <div class="rounded-2xl border border-dashed border-borderWarm bg-sand/40 p-6 text-center text-xs font-semibold text-mocha">
-              No unmastered dishes match your selected sale ingredients yet.
+              ${rankMode === 'upgradable'
+                ? 'No unmastered dishes are currently ready to upgrade with your pantry stock.'
+                : 'No unmastered dishes match your selected sale ingredients yet.'}
             </div>
           `;
         } else {
@@ -1231,7 +1262,12 @@
                     <span class="text-xs font-bold text-espresso">${escapeHtml(dish.name)}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-borderWarm text-mocha">${dish.cat}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Lv ${dish.lv}/10</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${dish.saleMatchCount} sale match${dish.saleMatchCount > 1 ? 'es' : ''}</span>
+                    ${dish.saleMatchCount > 0
+                      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${dish.saleMatchCount} sale match${dish.saleMatchCount > 1 ? 'es' : ''}</span>`
+                      : ''}
+                    ${rankMode === 'upgradable'
+                      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900">Up to +${dish.canUpgradeCount} Lv</span>`
+                      : ''}
                   </div>
                   <div class="flex flex-wrap gap-1.5">${chips}</div>
                 </div>
@@ -1331,10 +1367,10 @@
                   <div class="h-full ${dish.isMastered ? 'bg-emerald-500' : 'bg-sage'} rounded-full" style="width:${dish.lv * 10}%"></div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="adjustDishLevel(${dish.id}, -1, false)" ${dish.lv <= 0 ? 'disabled' : ''}
-                          class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 disabled:opacity-40 text-espresso font-bold text-sm">−</button>
-                  <button type="button" onclick="adjustDishLevel(${dish.id}, 1, false)" ${dish.lv >= 10 ? 'disabled' : ''}
-                          class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 disabled:opacity-40 text-espresso font-bold text-sm">+</button>
+                  <button type="button" onclick="adjustDishLevel(${dish.id}, -1, true)" ${dish.lv <= 0 ? 'disabled' : ''}
+                          class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 disabled:opacity-40 text-espresso font-bold text-sm" title="Level down & re-add ingredients">−</button>
+                  <button type="button" onclick="adjustDishLevel(${dish.id}, 1, true)" ${dish.lv >= 10 ? 'disabled' : ''}
+                          class="w-7 h-7 rounded-lg bg-sand hover:bg-stone-200 disabled:opacity-40 text-espresso font-bold text-sm" title="Level up & deduct ingredients">+</button>
                 </div>
               </div>
             </div>
