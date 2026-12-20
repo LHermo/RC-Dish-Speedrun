@@ -607,39 +607,30 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.ingredients && Array.isArray(parsed.dishes)) {
-            // Backfill missing dish.category, name typos, and recipe from DEFAULT_DISHES while keeping all saved progress
-            let repaired = false;
-            const defaultById = new Map(DEFAULT_DISHES.map(d => [d.id, d]));
-            const defaultByName = new Map(DEFAULT_DISHES.map(d => [d.name.toLowerCase(), d]));
-            const NAME_ALIASES = {
-              'bak kut the': 'bak kut teh'
-            };
-            parsed.dishes = parsed.dishes.map(d => {
-              const lowerName = String(d.name || '').trim().toLowerCase();
-              const canonicalName = NAME_ALIASES[lowerName] || lowerName;
-              const match = defaultById.get(d.id) || defaultByName.get(canonicalName);
-              if (match) {
-                const updates = {};
-                if (!d.category && match.category) {
-                  updates.category = match.category;
-                }
-                if (NAME_ALIASES[lowerName] && d.name !== match.name) {
-                  updates.name = match.name;
-                }
-                if ((!d.recipe || Object.keys(d.recipe).length === 0) && match.recipe && Object.keys(match.recipe).length > 0) {
-                  updates.recipe = clone(match.recipe);
-                }
-                if (Object.keys(updates).length > 0) {
-                  repaired = true;
-                  return { ...d, ...updates };
-                }
+            // Build a quick lookup of saved dish levels by id (e.g. "d87" or numeric 87)
+            const savedLevelsById = new Map();
+            parsed.dishes.forEach(d => {
+              const key = String(d.id ?? '');
+              if (key) {
+                savedLevelsById.set(key, Number(d.lv) || 0);
+                const digits = key.replace(/\D/g, '');
+                if (digits) savedLevelsById.set(`d${digits}`, Number(d.lv) || 0);
               }
-              return d;
             });
-            if (repaired) {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-            }
-            return parsed;
+
+            // Sync every dish's name, category, and recipe from DEFAULT_DISHES while keeping saved levels
+            const cleanedDishes = DEFAULT_DISHES.map(def => ({
+              ...clone(def),
+              lv: savedLevelsById.has(def.id) ? savedLevelsById.get(def.id) : def.lv
+            }));
+
+            const cleaned = {
+              ingredients: Object.assign({}, DEFAULT_INGREDIENTS, parsed.ingredients),
+              dishes: cleanedDishes,
+              saleSlots: Array.isArray(parsed.saleSlots) ? parsed.saleSlots.slice(0, 3) : ['', '', '']
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+            return cleaned;
           }
         }
         // Automatic migration from v9 ingredients & sale slots
