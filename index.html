@@ -272,7 +272,15 @@
               <option value="ALL">All Items</option>
               <option value="NEED_BUY">Needs Buying</option>
               <option value="EXCESS">Has Excess</option>
-              <option value="ZERO">Out of Stock (0)</option>
+            </select>
+            <select id="inv-sort" onchange="renderInventory()"
+                    class="px-3 py-1.5 rounded-xl bg-cream border border-borderWarm text-xs sm:text-sm font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="NAME_ASC">Sort: Name (A–Z)</option>
+              <option value="BUY_DESC">Sort: Highest Buy Need</option>
+              <option value="EXCESS_DESC">Sort: Highest Excess</option>
+              <option value="STOCK_DESC">Sort: Most In Stock</option>
+              <option value="STOCK_ASC">Sort: Least In Stock</option>
+              <option value="NEED_DESC">Sort: Most Needed</option>
             </select>
           </div>
         </div>
@@ -589,7 +597,7 @@
       return {
         ingredients: clone(DEFAULT_INGREDIENTS),
         dishes: clone(DEFAULT_DISHES),
-        saleSlots: ['Bread', 'Tofu', 'Mango']
+        saleSlots: ['', '', '']
       };
     }
 
@@ -598,17 +606,32 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.ingredients && parsed.dishes) {
-            // Backfill missing dish.category from DEFAULT_DISHES while keeping all saved progress
+          if (parsed && parsed.ingredients && Array.isArray(parsed.dishes)) {
+            // Backfill missing dish.category, name typos, and recipe from DEFAULT_DISHES while keeping all saved progress
             let repaired = false;
             const defaultById = new Map(DEFAULT_DISHES.map(d => [d.id, d]));
-            const defaultByName = new Map(DEFAULT_DISHES.map(d => [d.name, d]));
+            const defaultByName = new Map(DEFAULT_DISHES.map(d => [d.name.toLowerCase(), d]));
+            const NAME_ALIASES = {
+              'bak kut the': 'bak kut teh'
+            };
             parsed.dishes = parsed.dishes.map(d => {
-              if (!d.category) {
-                const match = defaultById.get(d.id) || defaultByName.get(d.name);
-                if (match && match.category) {
+              const lowerName = String(d.name || '').trim().toLowerCase();
+              const canonicalName = NAME_ALIASES[lowerName] || lowerName;
+              const match = defaultById.get(d.id) || defaultByName.get(canonicalName);
+              if (match) {
+                const updates = {};
+                if (!d.category && match.category) {
+                  updates.category = match.category;
+                }
+                if (NAME_ALIASES[lowerName] && d.name !== match.name) {
+                  updates.name = match.name;
+                }
+                if ((!d.recipe || Object.keys(d.recipe).length === 0) && match.recipe && Object.keys(match.recipe).length > 0) {
+                  updates.recipe = clone(match.recipe);
+                }
+                if (Object.keys(updates).length > 0) {
                   repaired = true;
-                  return { ...d, category: match.category };
+                  return { ...d, ...updates };
                 }
               }
               return d;
@@ -1373,6 +1396,7 @@
 
       const search = (document.getElementById('inv-search')?.value || '').trim().toLowerCase();
       const filter = document.getElementById('inv-filter')?.value || 'ALL';
+      const sort = document.getElementById('inv-sort')?.value || 'NAME_ASC';
 
       const rows = metrics.ingNames
         .map(n => metrics.ingStats[n])
@@ -1380,9 +1404,15 @@
           if (search && !st.name.toLowerCase().includes(search)) return false;
           if (filter === 'NEED_BUY' && st.deficit <= 0) return false;
           if (filter === 'EXCESS' && st.excess <= 0) return false;
-          if (filter === 'ZERO' && st.stock > 0) return false;
           return true;
         });
+
+      if (sort === 'BUY_DESC') rows.sort((a, b) => b.deficit - a.deficit || a.name.localeCompare(b.name));
+      else if (sort === 'EXCESS_DESC') rows.sort((a, b) => b.excess - a.excess || a.name.localeCompare(b.name));
+      else if (sort === 'STOCK_DESC') rows.sort((a, b) => b.stock - a.stock || a.name.localeCompare(b.name));
+      else if (sort === 'STOCK_ASC') rows.sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name));
+      else if (sort === 'NEED_DESC') rows.sort((a, b) => b.totalNeeded - a.totalNeeded || a.name.localeCompare(b.name));
+      else rows.sort((a, b) => a.name.localeCompare(b.name));
 
       const tbody = document.getElementById('inventory-tbody');
       if (rows.length === 0) {
