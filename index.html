@@ -599,6 +599,23 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.ingredients && parsed.dishes) {
+            // Backfill missing dish.category from DEFAULT_DISHES while keeping all saved progress
+            let repaired = false;
+            const defaultById = new Map(DEFAULT_DISHES.map(d => [d.id, d]));
+            const defaultByName = new Map(DEFAULT_DISHES.map(d => [d.name, d]));
+            parsed.dishes = parsed.dishes.map(d => {
+              if (!d.category) {
+                const match = defaultById.get(d.id) || defaultByName.get(d.name);
+                if (match && match.category) {
+                  repaired = true;
+                  return { ...d, category: match.category };
+                }
+              }
+              return d;
+            });
+            if (repaired) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            }
             return parsed;
           }
         }
