@@ -20,8 +20,7 @@
             espresso: '#1C1B18',
             mocha: '#68655E',
             sage: '#3D7A5A',
-            emeraldDeep: '#2C5E44',
-            amberWarm: '#C67D24'
+            emeraldDeep: '#2C5E44'
           }
         }
       }
@@ -386,7 +385,6 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
 
   <script>
-    const LEGACY_STORAGE_KEY_V9 = 'rc_menu_mastery_state_v9_exact_sheets';
     const STORAGE_KEY = 'rc_menu_mastery_state_v10_lv0_baseline';
 
     const INGREDIENT_ICONS = {
@@ -401,7 +399,7 @@
       'Orange': '🍊', 'Oregano': '🌿', 'Pasta': '🍝', 'Peach': '🍑', 'Peas': '🫛',
       'Pepperoni': '🍕', 'Pineapple': '🍍', 'Pomegranate': '🍎', 'Pork': '🥩', 'Potato': '🥔',
       'Prawn': '🦐', 'Pumpkin': '🎃', 'Raisins': '🍇', 'Rice': '🍚', 'Saffron': '🌼',
-      'Salad': '🥗', 'Salmon': '🐟', 'Sausage': '🌭', 'Seaweed': '🌿', 'Chili': '🌶️',
+      'Salad': '🥗', 'Salmon': '🐟', 'Sausage': '🌭', 'Seaweed': '🌿',
       'Strawberry': '🍓', 'Sugar': '🧂', 'Sweetcorn': '🌽', 'Tea Leaves': '🍵', 'Tofu': '🧈',
       'Tomato': '🍅', 'Tuna': '🐟', 'Turkey': '🦃', 'Vanilla': '🍦', 'Wasabi': '🟢',
       'Water': '💧'
@@ -419,14 +417,14 @@
       'Orange': 5, 'Oregano': 0, 'Pasta': 31, 'Peach': 33, 'Peas': 11,
       'Pepperoni': 9, 'Pineapple': 0, 'Pomegranate': 0, 'Pork': 3, 'Potato': 6,
       'Prawn': 38, 'Pumpkin': 4, 'Raisins': 29, 'Rice': 90, 'Saffron': 0,
-      'Salad': 7, 'Salmon': 46, 'Sausage': 20, 'Seaweed': 33, 'Chili': 0,
+      'Salad': 7, 'Salmon': 46, 'Sausage': 20, 'Seaweed': 33,
       'Strawberry': 24, 'Sugar': 0, 'Sweetcorn': 0, 'Tea Leaves': 1, 'Tofu': 30,
       'Tomato': 4, 'Tuna': 2, 'Turkey': 9, 'Vanilla': 12, 'Wasabi': 0,
       'Water': 10
     };
 
     const IN_GAME_INGREDIENT_ORDER = [
-      'bayleaf', 'beans', 'coriander', 'flour', 'garlic', 'lemon', 'lime', 'mushroom', 'onion', 'peas',
+      'apple', 'beans', 'coriander', 'flour', 'garlic', 'lemon', 'lime', 'mushroom', 'onion', 'peas',
       'potato', 'salad', 'sweetcorn', 'tomato', 'water', 'bacon', 'basil', 'bread', 'carrot', 'cheese',
       'cream', 'egg', 'ice', 'leek', 'milk', 'mint', 'oregano', 'peach', 'pork', 'pumpkin',
       'raisins', 'rice', 'seaweed', 'strawberry', 'banana', 'butter', 'cherry', 'chicken', 'chili', 'coconut',
@@ -504,7 +502,7 @@
       { id: 'd62', category: 'Main', name: 'Lamb with Pomegranate Sauce', lv: 0, recipe: { 'Lamb': 1, 'Pomegranate': 1, 'Garlic': 1 } },
       { id: 'd63', category: 'Main', name: 'Spooky Pumpkin Risotto', lv: 1, recipe: { 'Pumpkin': 1, 'Rice': 1, 'Cheese': 1, 'Basil': 1 } },
       { id: 'd64', category: 'Main', name: 'Roast Turkey', lv: 10, recipe: {} },
-      { id: 'd65', category: 'Main', name: 'Vegetarian Soup Noodles', lv: 0, recipe: {} },
+      { id: 'd65', category: 'Main', name: 'Vegetarian Soup Noodles', lv: 0, recipe: { 'Noodles': 1, 'Mushroom': 1, 'Tofu': 1, 'Coriander': 1 } },
       { id: 'd66', category: 'Main', name: 'Chicken Tacos', lv: 10, recipe: {} },
       { id: 'd67', category: 'Main', name: 'Festive Glazed Ham', lv: 1, recipe: { 'Pork': 1, 'Bayleaf': 1, 'Butter': 1, 'Orange': 1 } },
       { id: 'd68', category: 'Main', name: 'Gingerbread House', lv: 10, recipe: {} },
@@ -601,7 +599,7 @@
     const EXCESS_PAGE_SIZE = 10;
     let nextTradeRowId = 2;
     let tradeRows = [
-      { id: 1, giveIng: 'Butter', giveQty: 1, recvIng: 'Banana', recvQty: 1 }
+      { id: 1, giveIng: 'Butter', recvIng: 'Banana', qty: 1 }
     ];
 
     function clone(obj) {
@@ -656,27 +654,11 @@
               dishes: cleanedDishes,
               saleSlots: Array.isArray(parsed.saleSlots) ? parsed.saleSlots.slice(0, 3) : ['', '', '']
             };
-            if ('Corn' in cleaned.ingredients) {
-              cleaned.ingredients['Sweetcorn'] = (Number(cleaned.ingredients['Sweetcorn']) || 0) + (Number(cleaned.ingredients['Corn']) || 0);
-              delete cleaned.ingredients['Corn'];
-            }
-            cleaned.saleSlots = cleaned.saleSlots.map(s => s === 'Corn' ? 'Sweetcorn' : s);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
             return cleaned;
           }
         }
-        // Automatic migration from v9 ingredients & sale slots
         const fresh = buildDefaultState();
-        const rawV9 = localStorage.getItem(LEGACY_STORAGE_KEY_V9);
-        if (rawV9) {
-          const parsedV9 = JSON.parse(rawV9);
-          if (parsedV9 && parsedV9.ingredients) {
-            fresh.ingredients = Object.assign({}, fresh.ingredients, parsedV9.ingredients);
-          }
-          if (parsedV9 && Array.isArray(parsedV9.saleSlots)) {
-            fresh.saleSlots = parsedV9.saleSlots.slice(0, 3);
-          }
-        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
         return fresh;
       } catch (err) {
@@ -782,17 +764,13 @@
         };
       });
 
-      let totalStockUnits = 0;
-      let totalBuyNeed = 0;
       ingNames.forEach(name => {
         const st = ingStats[name];
         st.deficit = Math.max(0, st.totalNeeded - st.stock);
         st.excess = Math.max(0, st.stock - st.totalNeeded);
-        totalStockUnits += st.stock;
-        totalBuyNeed += st.deficit;
       });
 
-      return { ingNames, ingStats, dishMetrics, totalStockUnits, totalBuyNeed };
+      return { ingNames, ingStats, dishMetrics };
     }
 
     window.switchTab = function(tab) {
@@ -848,12 +826,11 @@
       input.value = next;
     };
 
-    window.stepTradeQty = function(rowId, field, delta) {
+    window.stepTradeQty = function(rowId, delta) {
       const row = tradeRows.find(r => r.id === rowId);
       if (!row) return;
-      const next = Math.max(1, (Number(row[field]) || 1) + delta);
-      row.giveQty = next;
-      row.recvQty = next;
+      const next = Math.max(1, (Number(row.qty) || 1) + delta);
+      row.qty = next;
       const gInput = document.getElementById(`trade-give-qty-${rowId}`);
       const rInput = document.getElementById(`trade-recv-qty-${rowId}`);
       if (gInput) gInput.value = next;
@@ -930,9 +907,8 @@
       tradeRows.push({
         id: nextTradeRowId++,
         giveIng: 'Butter',
-        giveQty: 1,
         recvIng: 'Banana',
-        recvQty: 1
+        qty: 1
       });
       renderTradeRows();
     };
@@ -955,13 +931,13 @@
     window.updateTradeRowField = function(rowId, field, value) {
       const row = tradeRows.find(r => r.id === rowId);
       if (!row) return;
-      if (field === 'giveQty' || field === 'recvQty') {
+      if (field === 'qty') {
         const qty = Math.max(1, parseInt(value, 10) || 1);
-        row.giveQty = qty;
-        row.recvQty = qty;
-        const otherId = field === 'giveQty' ? `trade-recv-qty-${rowId}` : `trade-give-qty-${rowId}`;
-        const otherInput = document.getElementById(otherId);
-        if (otherInput) otherInput.value = qty;
+        row.qty = qty;
+        const gInput = document.getElementById(`trade-give-qty-${rowId}`);
+        const rInput = document.getElementById(`trade-recv-qty-${rowId}`);
+        if (gInput) gInput.value = qty;
+        if (rInput) rInput.value = qty;
       } else {
         row[field] = value;
       }
@@ -973,18 +949,18 @@
       if (!row) return;
       const giveStock = Number(state.ingredients[row.giveIng]) || 0;
       const recvStock = Number(state.ingredients[row.recvIng]) || 0;
-      const canTrade = row.giveIng !== row.recvIng && giveStock >= row.giveQty;
+      const canTrade = row.giveIng !== row.recvIng && giveStock >= row.qty;
 
       const giveEl = document.getElementById(`trade-give-preview-${rowId}`);
       const recvEl = document.getElementById(`trade-recv-preview-${rowId}`);
       const btn = document.getElementById(`trade-confirm-btn-${rowId}`);
 
       if (giveEl) {
-        const after = giveStock - row.giveQty;
+        const after = giveStock - row.qty;
         giveEl.innerHTML = `In stock: <strong>${giveStock}</strong> → <strong class="${after < 0 ? 'text-rose-700' : 'text-espresso'}">${after}</strong>`;
       }
       if (recvEl) {
-        recvEl.innerHTML = `In stock: <strong>${recvStock}</strong> → <strong class="text-sage">${recvStock + row.recvQty}</strong>`;
+        recvEl.innerHTML = `In stock: <strong>${recvStock}</strong> → <strong class="text-sage">${recvStock + row.qty}</strong>`;
       }
       if (btn) btn.disabled = !canTrade;
     }
@@ -997,19 +973,19 @@
         showToast('Choose two different ingredients to trade.', 'error');
         return;
       }
-      if (giveStock < row.giveQty) {
+      if (giveStock < row.qty) {
         showToast(`Not enough ${row.giveIng} in stock.`, 'error');
         return;
       }
-      pushUndoSnapshot(`Traded ${row.giveQty}× ${row.giveIng} → ${row.recvQty}× ${row.recvIng}`);
-      state.ingredients[row.giveIng] = giveStock - row.giveQty;
-      state.ingredients[row.recvIng] = (Number(state.ingredients[row.recvIng]) || 0) + row.recvQty;
+      pushUndoSnapshot(`Traded ${row.qty}× ${row.giveIng} → ${row.qty}× ${row.recvIng}`);
+      state.ingredients[row.giveIng] = giveStock - row.qty;
+      state.ingredients[row.recvIng] = (Number(state.ingredients[row.recvIng]) || 0) + row.qty;
       saveState();
       if (tradeRows.length > 1) {
         tradeRows = tradeRows.filter(r => r.id !== rowId);
       }
       renderAll();
-      showToast(`Traded ${row.giveQty}× ${row.giveIng} for ${row.recvQty}× ${row.recvIng}!`, 'success', true);
+      showToast(`Traded ${row.qty}× ${row.giveIng} for ${row.qty}× ${row.recvIng}!`, 'success', true);
     };
 
     // Edit Dish Modal
@@ -1334,7 +1310,7 @@
 
         const giveStock = Number(state.ingredients[row.giveIng]) || 0;
         const recvStock = Number(state.ingredients[row.recvIng]) || 0;
-        const canTrade = row.giveIng !== row.recvIng && giveStock >= row.giveQty;
+        const canTrade = row.giveIng !== row.recvIng && giveStock >= row.qty;
 
         return `
           <div class="rounded-2xl bg-cream border border-borderWarm p-3.5 flex flex-col lg:flex-row lg:items-end gap-3">
@@ -1343,17 +1319,17 @@
               <div class="flex items-center justify-between text-[11px] font-bold text-rose-700 uppercase tracking-wider">
                 <span>You Give</span>
                 <span id="trade-give-preview-${row.id}" class="font-semibold text-mocha normal-case tabular-nums">
-                  In stock: <strong>${giveStock}</strong> → <strong class="${giveStock - row.giveQty < 0 ? 'text-rose-700' : 'text-espresso'}">${giveStock - row.giveQty}</strong>
+                  In stock: <strong>${giveStock}</strong> → <strong class="${giveStock - row.qty < 0 ? 'text-rose-700' : 'text-espresso'}">${giveStock - row.qty}</strong>
                 </span>
               </div>
               <div class="flex items-center gap-2">
                 <div class="inline-flex items-center bg-white border border-borderWarm rounded-xl overflow-hidden shrink-0">
-                  <button type="button" onclick="stepTradeQty(${row.id}, 'giveQty', -1)"
+                  <button type="button" onclick="stepTradeQty(${row.id}, -1)"
                           class="w-7 h-8 bg-sand hover:bg-borderWarm/70 text-espresso font-bold text-sm flex items-center justify-center">−</button>
-                  <input id="trade-give-qty-${row.id}" type="number" min="1" value="${row.giveQty}"
-                         oninput="updateTradeRowField(${row.id}, 'giveQty', this.value)"
+                  <input id="trade-give-qty-${row.id}" type="number" min="1" value="${row.qty}"
+                         oninput="updateTradeRowField(${row.id}, 'qty', this.value)"
                          class="w-12 py-1.5 text-sm font-bold text-center text-espresso tabular-nums focus:outline-none" />
-                  <button type="button" onclick="stepTradeQty(${row.id}, 'giveQty', 1)"
+                  <button type="button" onclick="stepTradeQty(${row.id}, 1)"
                           class="w-7 h-8 bg-sand hover:bg-borderWarm/70 text-espresso font-bold text-sm flex items-center justify-center">+</button>
                 </div>
                 <select onchange="updateTradeRowField(${row.id}, 'giveIng', this.value)"
@@ -1376,17 +1352,17 @@
               <div class="flex items-center justify-between text-[11px] font-bold text-sage uppercase tracking-wider">
                 <span>You Receive</span>
                 <span id="trade-recv-preview-${row.id}" class="font-semibold text-mocha normal-case tabular-nums">
-                  In stock: <strong>${recvStock}</strong> → <strong class="text-sage">${recvStock + row.recvQty}</strong>
+                  In stock: <strong>${recvStock}</strong> → <strong class="text-sage">${recvStock + row.qty}</strong>
                 </span>
               </div>
               <div class="flex items-center gap-2">
                 <div class="inline-flex items-center bg-white border border-borderWarm rounded-xl overflow-hidden shrink-0">
-                  <button type="button" onclick="stepTradeQty(${row.id}, 'recvQty', -1)"
+                  <button type="button" onclick="stepTradeQty(${row.id}, -1)"
                           class="w-7 h-8 bg-sand hover:bg-borderWarm/70 text-espresso font-bold text-sm flex items-center justify-center">−</button>
-                  <input id="trade-recv-qty-${row.id}" type="number" min="1" value="${row.recvQty}"
-                         oninput="updateTradeRowField(${row.id}, 'recvQty', this.value)"
+                  <input id="trade-recv-qty-${row.id}" type="number" min="1" value="${row.qty}"
+                         oninput="updateTradeRowField(${row.id}, 'qty', this.value)"
                          class="w-12 py-1.5 text-sm font-bold text-center text-espresso tabular-nums focus:outline-none" />
-                  <button type="button" onclick="stepTradeQty(${row.id}, 'recvQty', 1)"
+                  <button type="button" onclick="stepTradeQty(${row.id}, 1)"
                           class="w-7 h-8 bg-sand hover:bg-borderWarm/70 text-espresso font-bold text-sm flex items-center justify-center">+</button>
                 </div>
                 <select onchange="updateTradeRowField(${row.id}, 'recvIng', this.value)"
