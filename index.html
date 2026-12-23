@@ -599,7 +599,7 @@
     const EXCESS_PAGE_SIZE = 10;
     let nextTradeRowId = 2;
     let tradeRows = [
-      { id: 1, giveIng: 'Butter', recvIng: 'Banana', qty: 1 }
+      { id: 1, giveIng: '', recvIng: '', qty: 1, touched: false }
     ];
 
     function clone(obj) {
@@ -829,6 +829,7 @@
     window.stepTradeQty = function(rowId, delta) {
       const row = tradeRows.find(r => r.id === rowId);
       if (!row) return;
+      row.touched = true;
       const next = Math.max(1, (Number(row.qty) || 1) + delta);
       row.qty = next;
       const gInput = document.getElementById(`trade-give-qty-${rowId}`);
@@ -904,11 +905,13 @@
 
     // Trade Rows (1:1 proportionate quantity sync)
     window.addTradeRow = function() {
+      const prev = tradeRows[tradeRows.length - 1];
       tradeRows.push({
         id: nextTradeRowId++,
-        giveIng: 'Butter',
-        recvIng: 'Banana',
-        qty: 1
+        giveIng: prev ? prev.giveIng : '',
+        recvIng: prev ? prev.recvIng : '',
+        qty: 1,
+        touched: false
       });
       renderTradeRows();
     };
@@ -922,6 +925,7 @@
     window.swapTradeRow = function(rowId) {
       const row = tradeRows.find(r => r.id === rowId);
       if (!row) return;
+      row.touched = true;
       const tmpIng = row.giveIng;
       row.giveIng = row.recvIng;
       row.recvIng = tmpIng;
@@ -931,6 +935,7 @@
     window.updateTradeRowField = function(rowId, field, value) {
       const row = tradeRows.find(r => r.id === rowId);
       if (!row) return;
+      row.touched = true;
       if (field === 'qty') {
         const qty = Math.max(1, parseInt(value, 10) || 1);
         row.qty = qty;
@@ -947,20 +952,36 @@
     function updateTradePreview(rowId) {
       const row = tradeRows.find(r => r.id === rowId);
       if (!row) return;
-      const giveStock = Number(state.ingredients[row.giveIng]) || 0;
-      const recvStock = Number(state.ingredients[row.recvIng]) || 0;
-      const canTrade = row.giveIng !== row.recvIng && giveStock >= row.qty;
+      const isEmpty = !row.giveIng && !row.recvIng;
+      const hasBoth = Boolean(row.giveIng && row.recvIng);
+      const giveStock = row.giveIng ? (Number(state.ingredients[row.giveIng]) || 0) : 0;
+      const recvStock = row.recvIng ? (Number(state.ingredients[row.recvIng]) || 0) : 0;
+      const canTrade = row.touched && hasBoth && row.giveIng !== row.recvIng && giveStock >= row.qty;
 
+      const cardEl = document.getElementById(`trade-row-card-${rowId}`);
       const giveEl = document.getElementById(`trade-give-preview-${rowId}`);
       const recvEl = document.getElementById(`trade-recv-preview-${rowId}`);
       const btn = document.getElementById(`trade-confirm-btn-${rowId}`);
 
+      if (cardEl) {
+        cardEl.className = isEmpty
+          ? 'rounded-2xl bg-sand/40 border-2 border-dashed border-borderWarm p-3.5 flex flex-col lg:flex-row lg:items-end gap-3 opacity-80 transition-colors'
+          : 'rounded-2xl bg-cream border border-borderWarm p-3.5 flex flex-col lg:flex-row lg:items-end gap-3 transition-colors';
+      }
       if (giveEl) {
-        const after = giveStock - row.qty;
-        giveEl.innerHTML = `In stock: <strong>${giveStock}</strong> → <strong class="${after < 0 ? 'text-rose-700' : 'text-espresso'}">${after}</strong>`;
+        if (!row.giveIng) {
+          giveEl.innerHTML = `<span class="italic text-mocha/70">Pick item</span>`;
+        } else {
+          const after = giveStock - row.qty;
+          giveEl.innerHTML = `In stock: <strong>${giveStock}</strong> → <strong class="${after < 0 ? 'text-rose-700' : 'text-espresso'}">${after}</strong>`;
+        }
       }
       if (recvEl) {
-        recvEl.innerHTML = `In stock: <strong>${recvStock}</strong> → <strong class="text-sage">${recvStock + row.qty}</strong>`;
+        if (!row.recvIng) {
+          recvEl.innerHTML = `<span class="italic text-mocha/70">Pick item</span>`;
+        } else {
+          recvEl.innerHTML = `In stock: <strong>${recvStock}</strong> → <strong class="text-sage">${recvStock + row.qty}</strong>`;
+        }
       }
       if (btn) btn.disabled = !canTrade;
     }
@@ -968,6 +989,10 @@
     window.confirmTradeRow = function(rowId) {
       const row = tradeRows.find(r => r.id === rowId);
       if (!row) return;
+      if (!row.giveIng || !row.recvIng) {
+        showToast('Select both ingredients to trade.', 'error');
+        return;
+      }
       const giveStock = Number(state.ingredients[row.giveIng]) || 0;
       if (row.giveIng === row.recvIng) {
         showToast('Choose two different ingredients to trade.', 'error');
@@ -983,9 +1008,14 @@
       saveState();
       if (tradeRows.length > 1) {
         tradeRows = tradeRows.filter(r => r.id !== rowId);
+      } else {
+        row.giveIng = '';
+        row.recvIng = '';
+        row.qty = 1;
+        row.touched = false;
       }
       renderAll();
-      showToast(`Traded ${row.qty}× ${row.giveIng} for ${row.qty}× ${row.recvIng}!`, 'success', true);
+      showToast(`Trade completed!`, 'success', true);
     };
 
     // Edit Dish Modal
@@ -1301,25 +1331,28 @@
       if (!container) return;
 
       container.innerHTML = tradeRows.map(row => {
-        const giveOptions = metrics.ingNames.map(n =>
-          `<option value="${escapeHtml(n)}" ${n === row.giveIng ? 'selected' : ''}>${INGREDIENT_ICONS[n] || '🥗'} ${escapeHtml(n)}</option>`
+        const placeholderOpt = `<option value="">— Select ingredient —</option>`;
+        const giveOptions = placeholderOpt + metrics.ingNames.map(n =>
+          `<option value="${escapeHtml(n)}" ${n === row.giveIng ? 'selected' : ''}>${escapeHtml(n)} ${INGREDIENT_ICONS[n] || '🥗'}</option>`
         ).join('');
-        const recvOptions = metrics.ingNames.map(n =>
-          `<option value="${escapeHtml(n)}" ${n === row.recvIng ? 'selected' : ''}>${INGREDIENT_ICONS[n] || '🥗'} ${escapeHtml(n)}</option>`
+        const recvOptions = placeholderOpt + metrics.ingNames.map(n =>
+          `<option value="${escapeHtml(n)}" ${n === row.recvIng ? 'selected' : ''}>${escapeHtml(n)} ${INGREDIENT_ICONS[n] || '🥗'}</option>`
         ).join('');
 
-        const giveStock = Number(state.ingredients[row.giveIng]) || 0;
-        const recvStock = Number(state.ingredients[row.recvIng]) || 0;
-        const canTrade = row.giveIng !== row.recvIng && giveStock >= row.qty;
+        const isEmpty = !row.giveIng && !row.recvIng;
+        const hasBoth = Boolean(row.giveIng && row.recvIng);
+        const giveStock = row.giveIng ? (Number(state.ingredients[row.giveIng]) || 0) : 0;
+        const recvStock = row.recvIng ? (Number(state.ingredients[row.recvIng]) || 0) : 0;
+        const canTrade = row.touched && hasBoth && row.giveIng !== row.recvIng && giveStock >= row.qty;
 
         return `
-          <div class="rounded-2xl bg-cream border border-borderWarm p-3.5 flex flex-col lg:flex-row lg:items-end gap-3">
+          <div id="trade-row-card-${row.id}" class="${isEmpty ? 'rounded-2xl bg-sand/40 border-2 border-dashed border-borderWarm p-3.5 flex flex-col lg:flex-row lg:items-end gap-3 opacity-80 transition-colors' : 'rounded-2xl bg-cream border border-borderWarm p-3.5 flex flex-col lg:flex-row lg:items-end gap-3 transition-colors'}">
             <!-- Give Side -->
             <div class="flex-1 space-y-1">
               <div class="flex items-center justify-between text-[11px] font-bold text-rose-700 uppercase tracking-wider">
                 <span>You Give</span>
                 <span id="trade-give-preview-${row.id}" class="font-semibold text-mocha normal-case tabular-nums">
-                  In stock: <strong>${giveStock}</strong> → <strong class="${giveStock - row.qty < 0 ? 'text-rose-700' : 'text-espresso'}">${giveStock - row.qty}</strong>
+                  ${row.giveIng ? `In stock: <strong>${giveStock}</strong> → <strong class="${giveStock - row.qty < 0 ? 'text-rose-700' : 'text-espresso'}">${giveStock - row.qty}</strong>` : `<span class="italic text-mocha/70">Pick item</span>`}
                 </span>
               </div>
               <div class="flex items-center gap-2">
@@ -1333,7 +1366,7 @@
                           class="w-7 h-8 bg-sand hover:bg-borderWarm/70 text-espresso font-bold text-sm flex items-center justify-center">+</button>
                 </div>
                 <select onchange="updateTradeRowField(${row.id}, 'giveIng', this.value)"
-                        class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-borderWarm text-sm font-semibold text-espresso focus:outline-none focus:border-rose-400">
+                        class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-borderWarm text-sm font-semibold ${row.giveIng ? 'text-espresso' : 'text-mocha'} focus:outline-none focus:border-rose-400">
                   ${giveOptions}
                 </select>
               </div>
@@ -1352,7 +1385,7 @@
               <div class="flex items-center justify-between text-[11px] font-bold text-sage uppercase tracking-wider">
                 <span>You Receive</span>
                 <span id="trade-recv-preview-${row.id}" class="font-semibold text-mocha normal-case tabular-nums">
-                  In stock: <strong>${recvStock}</strong> → <strong class="text-sage">${recvStock + row.qty}</strong>
+                  ${row.recvIng ? `In stock: <strong>${recvStock}</strong> → <strong class="text-sage">${recvStock + row.qty}</strong>` : `<span class="italic text-mocha/70">Pick item</span>`}
                 </span>
               </div>
               <div class="flex items-center gap-2">
@@ -1366,7 +1399,7 @@
                           class="w-7 h-8 bg-sand hover:bg-borderWarm/70 text-espresso font-bold text-sm flex items-center justify-center">+</button>
                 </div>
                 <select onchange="updateTradeRowField(${row.id}, 'recvIng', this.value)"
-                        class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-borderWarm text-sm font-semibold text-espresso focus:outline-none focus:border-sage">
+                        class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-borderWarm text-sm font-semibold ${row.recvIng ? 'text-espresso' : 'text-mocha'} focus:outline-none focus:border-sage">
                   ${recvOptions}
                 </select>
               </div>
