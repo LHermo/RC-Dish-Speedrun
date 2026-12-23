@@ -393,7 +393,7 @@
       'Apple': '🍎', 'Bacon': '🥓', 'Banana': '🍌', 'Basil': '🌿', 'Bayleaf': '🍃',
       'Beans': '🫘', 'Beef': '🥩', 'Bread': '🍞', 'Butter': '🧈', 'Carrot': '🥕',
       'Cheese': '🧀', 'Cherry': '🍒', 'Chicken': '🍗', 'Chili': '🌶️', 'Chocolate': '🍫',
-      'Coconut': '🥥', 'Coffee Beans': '☕', 'Coriander': '🌿', 'Corn': '🌽', 'Crab': '🦀',
+      'Coconut': '🥥', 'Coffee Beans': '☕', 'Coriander': '🌿', 'Crab': '🦀',
       'Cream': '🥛', 'Dragon Fruit': '🐉', 'Egg': '🥚', 'Flour': '🌾', 'Garlic': '🧄',
       'Ginger': '🫚', 'Ice': '🧊', 'Ice Cream': '🍨', 'Kiwi': '🥝', 'Lamb': '🍖',
       'Leek': '🥬', 'Lemon': '🍋', 'Lime': '🍈', 'Lobster': '🦞', 'Mango': '🥭',
@@ -411,7 +411,7 @@
       'Apple': 3, 'Bacon': 3, 'Banana': 16, 'Basil': 4, 'Bayleaf': 1,
       'Beans': 18, 'Beef': 31, 'Bread': 36, 'Butter': 0, 'Carrot': 2,
       'Cheese': 2, 'Cherry': 33, 'Chicken': 1, 'Chili': 1, 'Chocolate': 72,
-      'Coconut': 36, 'Coffee Beans': 0, 'Coriander': 3, 'Corn': 0, 'Crab': 26,
+      'Coconut': 36, 'Coffee Beans': 0, 'Coriander': 3, 'Crab': 26,
       'Cream': 1, 'Dragon Fruit': 6, 'Egg': 1, 'Flour': 9, 'Garlic': 0,
       'Ginger': 0, 'Ice': 20, 'Ice Cream': 40, 'Kiwi': 5, 'Lamb': 0,
       'Leek': 29, 'Lemon': 26, 'Lime': 8, 'Lobster': 18, 'Mango': 39,
@@ -426,12 +426,14 @@
     };
 
     const IN_GAME_INGREDIENT_ORDER = [
-      'bayleaf', 'beans', 'coriander', 'flour', 'lemon', 'lime', 'mushroom', 'onion', 'peas', 'potato',
-      'salad', 'sweetcorn', 'tomato', 'water', 'apple', 'bacon', 'basil', 'bread', 'carrot', 'cheese',
-      'cream', 'egg', 'ice', 'leek', 'milk', 'mint', 'peach', 'pork', 'pumpkin', 'raisins',
-      'rice', 'seaweed', 'strawberry', 'banana', 'butter', 'cherry', 'chicken', 'chili', 'coconut', 'mango',
-      'orange', 'pasta', 'pepperoni', 'prawn', 'salmon', 'sausage', 'tea leaves', 'tofu', 'tuna', 'beef',
-      'chocolate', 'crab', 'ice cream', 'kiwi', 'noodles', 'pomegranate', 'turkey', 'vanilla', 'dragon fruit', 'lobster'
+      'apple', 'beans', 'coriander', 'flour', 'garlic', 'lemon', 'lime', 'mushroom', 'onion', 'peas',
+      'potato', 'salad', 'sweetcorn', 'tomato', 'water', 'bacon', 'basil', 'bread', 'carrot', 'cheese',
+      'cream', 'egg', 'ice', 'leek', 'milk', 'mint', 'oregano', 'peach', 'pork', 'pumpkin',
+      'raisins', 'rice', 'seaweed', 'strawberry', 'banana', 'butter', 'cherry', 'chicken', 'chili', 'coconut',
+      'coffee beans', 'ginger', 'lamb', 'mango', 'orange', 'pasta', 'pepperoni', 'pineapple', 'prawn', 'salmon',
+      'sausage', 'sugar', 'tea leaves', 'tofu', 'tuna', 'wasabi', 'beef', 'chick figurine', 'chocolate', 'chocolate bunny',
+      'crab', 'easter egg', 'easter spices', 'ice cream', 'kiwi', 'noodles', 'pomegranate', 'turkey', 'vanilla', 'dragon fruit',
+      'lobster', 'saffron'
     ];
     const IN_GAME_ORDER_MAP = new Map(IN_GAME_INGREDIENT_ORDER.map((name, idx) => [name.toLowerCase(), idx]));
 
@@ -450,7 +452,7 @@
       { id: 'd11', category: 'Starter', name: 'Caribbean Chicken Salad', lv: 0, recipe: { 'Chicken': 1, 'Beans': 1, 'Salad': 1 } },
       { id: 'd12', category: 'Starter', name: 'Lobster Soup', lv: 0, recipe: { 'Lobster': 1, 'Butter': 1, 'Lemon': 1 } },
       { id: 'd13', category: 'Starter', name: 'Pumpkin Soup', lv: 0, recipe: { 'Pumpkin': 1, 'Cream': 1, 'Sili': 1 } },
-      { id: 'd14', category: 'Starter', name: 'Sweetcorn Soup', lv: 0, recipe: { 'Corn': 1, 'Cream': 1, 'Egg': 1 } },
+      { id: 'd14', category: 'Starter', name: 'Sweetcorn Soup', lv: 0, recipe: { 'Sweetcorn': 1, 'Cream': 1, 'Egg': 1 } },
       { id: 'd15', category: 'Starter', name: 'Lamb Skewers', lv: 0, recipe: { 'Lamb': 1, 'Garlic': 1, 'Lemon': 1 } },
       { id: 'd16', category: 'Starter', name: 'Onion Soup', lv: 0, recipe: { 'Onion': 1, 'Garlic': 1, 'Bayleaf': 1 } },
       { id: 'd17', category: 'Starter', name: 'Tiger Prawn Platter', lv: 0, recipe: { 'Prawn': 1, 'Garlic': 1, 'Lime': 1 } },
@@ -583,11 +585,11 @@
       { id: 'd141', category: 'Drink', name: 'Tropical Sunrise', lv: 10, recipe: {} },
       { id: 'd142', category: 'Drink', name: 'Strawberry Heaven', lv: 10, recipe: {} },
       { id: 'd143', category: 'Drink', name: 'Russian Cappuccino', lv: 10, recipe: {} },
-      { id: 'd144', category: 'Drink', name: 'Mint Breeze', lv: 10, recipe: { 'Mint' : 2, 'Lime' : 1, 'Sugar' : 1 } },
-      { id: 'd145', category: 'Drink', name: 'Boston Cooler', lv: 10, recipe: { 'Ginger' : 1, 'Ice Cream' : 1, 'Water' : 1, 'Vanilla' : 1 } },
-      { id: 'd146', category: 'Drink', name: 'Pink Lemonade', lv: 10, recipe: { 'Strawberry' : 1, 'Lemon' : 1, 'Lime' : 1 } },
-      { id: 'd147', category: 'Drink', name: 'Mango Tango', lv: 10, recipe: { 'Mango' : 2, 'Cherry' : 1, 'Mint' : 1} },
-      { id: 'd148', category: 'Drink', name: 'Kiwi Twist', lv: 10, recipe: { 'Kiwi': 1, 'Sugar': 1, 'Lime': 1, 'Mint': 1 } }
+      { id: 'd144', category: 'Drink', name: 'Mint Breeze', lv: 10, recipe: {} },
+      { id: 'd145', category: 'Drink', name: 'Boston Cooler', lv: 10, recipe: {} },
+      { id: 'd146', category: 'Drink', name: 'Pink Lemonade', lv: 10, recipe: {} },
+      { id: 'd147', category: 'Drink', name: 'Mango Tango', lv: 10, recipe: {} },
+      { id: 'd148', category: 'Drink', name: 'Kiwi Twist', lv: 10, recipe: {} }
     ];
 
     let state = null;
@@ -654,6 +656,11 @@
               dishes: cleanedDishes,
               saleSlots: Array.isArray(parsed.saleSlots) ? parsed.saleSlots.slice(0, 3) : ['', '', '']
             };
+            if ('Corn' in cleaned.ingredients) {
+              cleaned.ingredients['Sweetcorn'] = (Number(cleaned.ingredients['Sweetcorn']) || 0) + (Number(cleaned.ingredients['Corn']) || 0);
+              delete cleaned.ingredients['Corn'];
+            }
+            cleaned.saleSlots = cleaned.saleSlots.map(s => s === 'Corn' ? 'Sweetcorn' : s);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
             return cleaned;
           }
