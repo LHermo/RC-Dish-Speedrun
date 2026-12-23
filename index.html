@@ -276,6 +276,7 @@
             <select id="inv-sort" onchange="renderInventory()"
                     class="px-3 py-1.5 rounded-xl bg-cream border border-borderWarm text-xs sm:text-sm font-semibold text-espresso focus:outline-none focus:border-sage">
               <option value="NAME_ASC">Sort: Name (A–Z)</option>
+              <option value="IN_GAME">Sort: In-Game Order</option>
               <option value="BUY_DESC">Sort: Highest Buy Need</option>
               <option value="EXCESS_DESC">Sort: Highest Excess</option>
               <option value="STOCK_DESC">Sort: Most In Stock</option>
@@ -411,6 +412,16 @@
       'Tomato': 4, 'Tuna': 2, 'Turkey': 9, 'Vanilla': 12, 'Wasabi': 0,
       'Water': 10
     };
+
+    const IN_GAME_INGREDIENT_ORDER = [
+      'bayleaf', 'beans', 'coriander', 'flour', 'lemon', 'lime', 'mushroom', 'onion', 'peas', 'potato',
+      'salad', 'sweetcorn', 'tomato', 'water', 'apple', 'bacon', 'basil', 'bread', 'carrot', 'cheese',
+      'cream', 'egg', 'ice', 'leek', 'milk', 'mint', 'peach', 'pork', 'pumpkin', 'raisins',
+      'rice', 'seaweed', 'strawberry', 'banana', 'butter', 'cherry', 'chicken', 'chili', 'coconut', 'mango',
+      'orange', 'pasta', 'pepperoni', 'prawn', 'salmon', 'sausage', 'tea leaves', 'tofu', 'tuna', 'beef',
+      'chocolate', 'crab', 'ice cream', 'kiwi', 'noodles', 'pomegranate', 'turkey', 'vanilla', 'dragon fruit', 'lobster'
+    ];
+    const IN_GAME_ORDER_MAP = new Map(IN_GAME_INGREDIENT_ORDER.map((name, idx) => [name.toLowerCase(), idx]));
 
     const DEFAULT_DISHES = [
       // Starters
@@ -1391,14 +1402,14 @@
 
       const rows = metrics.ingNames
         .map(n => metrics.ingStats[n])
-        .filter(st => {
-          if (search && !st.name.toLowerCase().includes(search)) return false;
-          if (filter === 'NEED_BUY' && st.deficit <= 0) return false;
-          if (filter === 'EXCESS' && st.excess <= 0) return false;
-          return true;
+      if (sort === 'IN_GAME') {
+        rows.sort((a, b) => {
+          const ia = IN_GAME_ORDER_MAP.has(a.name.toLowerCase()) ? IN_GAME_ORDER_MAP.get(a.name.toLowerCase()) : Infinity;
+          const ib = IN_GAME_ORDER_MAP.has(b.name.toLowerCase()) ? IN_GAME_ORDER_MAP.get(b.name.toLowerCase()) : Infinity;
+          if (ia !== ib) return ia - ib;
+          return a.name.localeCompare(b.name);
         });
-
-      if (sort === 'BUY_DESC') rows.sort((a, b) => b.deficit - a.deficit || a.name.localeCompare(b.name));
+      } else if (sort === 'BUY_DESC') rows.sort((a, b) => b.deficit - a.deficit || a.name.localeCompare(b.name));
       else if (sort === 'EXCESS_DESC') rows.sort((a, b) => b.excess - a.excess || a.name.localeCompare(b.name));
       else if (sort === 'STOCK_DESC') rows.sort((a, b) => b.stock - a.stock || a.name.localeCompare(b.name));
       else if (sort === 'STOCK_ASC') rows.sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name));
